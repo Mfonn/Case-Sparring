@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A local case-sparring tool for clinicians. It prompts reflection and does not diagnose or advise treatment.">
+  <title>Case sparring: a thinking partner for senior doctors</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fff;
+      --text: #111827;
+      --muted: #4b5563;
+      --card: #f9fafb;
+      --border: #9ca3af;
+      --accent: #1d4ed8;
+      --danger: #b91c1c;
+      --highlight: #eff6ff;
+      --font-size: 16px;
+    }
+
+    body.high-contrast {
+      color-scheme: dark;
+      --bg: #000;
+      --text: #fff;
+      --muted: #e5e7eb;
+      --card: #111;
+      --border: #fff;
+      --accent: #facc15;
+      --danger: #f87171;
+      --highlight: #1f2937;
+    }
+
+    body.large-text { --font-size: 20px; }
+
+    * { box-sizing: border-box; }
+
+    body {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: var(--font-size);
+      line-height: 1.6;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    h1, h2 { line-height: 1.25; margin-top: 0; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    button, input, textarea, select {
+      max-width: 100%;
+      padding: 0.55rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button { background: var(--card); cursor: pointer; }
+    button:hover, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    body.high-contrast button.primary { color: #000; }
+    button.active { border-color: var(--accent); font-weight: 700; }
+    button.recording {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      font-weight: 700;
+    }
+    body.high-contrast button.recording { color: #000; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+    }
+
+    label { display: block; margin: 0.9rem 0 0.3rem; font-weight: 650; }
+    textarea, input[type="url"], input[type="text"] { width: 100%; }
+    textarea { resize: vertical; }
+
+    .reference-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr auto;
+      align-items: end;
+    }
+
+    .image-controls select { flex: 1 1 280px; }
+    .image-controls input { flex: 1 1 220px; }
+
+    .mri-frame {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+      padding: 0.75rem;
+      margin: 0.75rem 0;
+      border-radius: 6px;
+      background: #000;
+      color: #fff;
+      text-align: center;
+    }
+
+    .mri-frame img {
+      display: block;
+      max-width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+    }
+
+    .voice-box {
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+
+    .voice-box audio { width: 100%; margin-top: 0.5rem; height: 36px; }
+
+    .suggestion-card {
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.75rem;
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      background: var(--highlight);
+    }
+
+    .link-list { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+    .link-list li {
+      padding: 0.45rem 0;
+      border-bottom: 1px dashed var(--border);
+      overflow-wrap: anywhere;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .link-list a { color: var(--accent); flex: 1 1 auto; }
+    .hint { color: var(--muted); font-size: 0.88em; }
+    .small-button { padding: 0.2rem 0.55rem; font-size: 0.85em; }
+
+    footer {
+      padding-top: 1rem;
+      margin-top: 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88em;
+    }
+
+    /* ---- Added: workflow navigation and decision stages ---- */
+    .flow { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; padding: 0; list-style: none; }
+    .flow a {
+      display: inline-block;
+      padding: 0.3rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.9em;
+    }
+    .flow a:hover, .flow a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .opt { padding: 0.9rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+    .opt label:first-child { margin-top: 0; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; align-items: center; }
+
+    .check-list {
+      list-style: none;
+      padding: 0;
+      margin: 0.5rem 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 0.4rem;
+    }
+    .check-list label { display: flex; gap: 0.5rem; align-items: center; margin: 0; font-weight: 500; }
+    .check-list input { width: auto; padding: 0; }
+
+    .warn {
+      padding: 0.65rem 0.9rem;
+      margin-top: 0.75rem;
+      border: 1px solid var(--danger);
+      border-radius: 6px;
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .warn[hidden] { display: none; }
+
+    .brief-out { width: 100%; min-height: 220px; }
+    .hist-item { padding: 0.75rem; margin-top: 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+    .hist-item pre { white-space: pre-wrap; font: inherit; margin: 0.5rem 0 0; }
+    .hist-item details { margin-top: 0.5rem; }
+
+    @media (max-width: 780px) {
+      .grid, .reference-controls, .two { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Case sparring</h1>
+    <p><strong>Use de-identified cases only.</strong> This tool offers reflection prompts; it does not diagnose or recommend treatment.</p>
+    <div class="controls">
+      <button id="btn-text" type="button" aria-pressed="false">Larger text</button>
+      <button id="btn-contrast" type="button" aria-pressed="false">High contrast</button>
+      <button id="btn-clear" type="button">Clear session</button>
+    </div>
+    <nav aria-label="Workflow steps">
+      <ol class="flow">
+        <li><a href="#sec-case">1 Case</a></li>
+        <li><a href="#sec-thoughts">2 Reflect</a></li>
+        <li><a href="#sec-prompts">3 Challenge</a></li>
+        <li><a href="#sec-decide">4 Decide</a></li>
+        <li><a href="#sec-plan">5 Plan</a></li>
+        <li><a href="#sec-brief">6 Brief and record</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main class="grid">
+    <div>
+      <section class="panel" id="sec-case" aria-labelledby="case-heading">
+        <h2 id="case-heading">1. Case context &amp; notes</h2>
+        <label for="case-notes">De-identified clinical summary</label>
+        <textarea id="case-notes" rows="4" placeholder="Type or dictate a de-identified summary..."></textarea>
+
+        <div class="voice-box">
+          <div class="controls" style="margin-top:0">
+            <button type="button" id="rec-case-btn" aria-pressed="false">Tap to record case</button>
+            <span id="rec-case-status" class="hint" aria-live="polite">Ready to record case overview</span>
+          </div>
+          <audio id="rec-case-audio" controls hidden></audio>
+        </div>
+
+        <label for="image-preset">Synthetic MONAI brain library or local upload</label>
+        <div class="controls image-controls">
+          <select id="image-preset">
+            <option value="assets/brain_case_1_slice_1.webp">Case 01 — Slice 1 (Lateral sagittal)</option>
+            <option value="assets/brain_case_1_slice_2.webp">Case 01 — Slice 2 (Parasagittal)</option>
+            <option value="assets/brain_case_1_slice_3.webp" selected>Case 01 — Slice 3 (Midline sagittal)</option>
+            <option value="assets/brain_case_2_slice_1.webp">Case 02 — Slice 1 (Lateral sagittal)</option>
+            <option value="assets/brain_case_2_slice_2.webp">Case 02 — Slice 2 (Parasagittal)</option>
+            <option value="assets/brain_case_2_slice_3.webp">Case 02 — Slice 3 (Midline sagittal)</option>
+            <option value="assets/brain_case_3_slice_1.webp">Case 03 — Slice 1 (Lateral sagittal)</option>
+            <option value="assets/brain_case_3_slice_2.webp">Case 03 — Slice 2 (Parasagittal)</option>
+            <option value="assets/brain_case_3_slice_3.webp">Case 03 — Slice 3 (Midline sagittal)</option>
+            <option value="assets/brain_case_4_slice_1.webp">Case 04 — Slice 1 (Lateral sagittal)</option>
+            <option value="assets/brain_case_4_slice_2.webp">Case 04 — Slice 2 (Parasagittal)</option>
+            <option value="assets/brain_case_4_slice_3.webp">Case 04 — Slice 3 (Midline sagittal)</option>
+          </select>
+          <input type="file" id="image-upload" accept="image/*" aria-label="Choose a local image">
+        </div>
+        <p class="hint">Before using a local image, check that no name, ID number or date is visible on it.</p>
+
+        <div class="mri-frame">
+          <img id="preview-img" src="assets/brain_case_1_slice_3.webp" alt="Selected synthetic brain MRI slice">
+          <p id="image-status" class="hint" style="display:none;color:#fca5a5" role="status">
+            Image not found. Check that the selected .webp file exists in the assets folder.
+          </p>
+        </div>
+
+        <label for="ref-title">Reference links (guidelines, papers, protocols)</label>
+        <div class="controls reference-controls">
+          <input type="text" id="ref-title" placeholder="Label (optional)">
+          <input type="url" id="ref-url" placeholder="https://example.com">
+          <button type="button" id="add-link">Add link</button>
+        </div>
+        <ul class="link-list" id="link-list"></ul>
+        <p class="hint" id="evidence-summary" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel" id="sec-thoughts" aria-labelledby="thoughts-heading">
+        <h2 id="thoughts-heading">2. Consultant thoughts (voice memo)</h2>
+        <p class="hint">Talk through your reasoning aloud. Audio is held in browser memory during this session.</p>
+        <div class="voice-box">
+          <div class="controls" style="margin-top:0">
+            <button type="button" id="rec-thoughts-btn" aria-pressed="false">Tap to record thoughts</button>
+            <span id="rec-thoughts-status" class="hint" aria-live="polite">Ready to record reflections</span>
+          </div>
+          <audio id="rec-thoughts-audio" controls hidden></audio>
+        </div>
+        <label for="consultant-notes">Written notes / live transcript</label>
+        <textarea id="consultant-notes" rows="3" placeholder="Spoken thoughts appear here automatically in supported browsers..."></textarea>
+      </section>
+
+      <section class="panel" id="sec-prompts" aria-labelledby="prompts-heading">
+        <h2 id="prompts-heading">3. Challenge your thinking</h2>
+        <div class="two">
+          <div>
+            <label for="ch-track">Type of case</label>
+            <select id="ch-track"><option value="any">Any (detect from notes)</option></select>
+          </div>
+          <div>
+            <label for="ch-phase">Decision point</label>
+            <select id="ch-phase"><option value="any">Any</option></select>
+          </div>
+        </div>
+        <label for="ch-eyes">Whose eyes</label>
+        <select id="ch-eyes"><option value="any">Any</option></select>
+        <div class="controls">
+          <button class="primary" type="button" id="generate-suggestions">Generate challenges</button>
+          <button type="button" id="speak-prompts">Read aloud</button>
+          <button type="button" id="stop-speaking">Stop speech</button>
+        </div>
+        <p class="hint" id="detected-note" aria-live="polite"></p>
+        <div id="suggestions-container" aria-live="polite" style="margin-top:0.75rem">
+          <div class="suggestion-card"><strong>Premature closure check:</strong> What finding would contradict your leading hypothesis?</div>
+          <div class="suggestion-card"><strong>Anatomical correlation:</strong> Do the clinical symptoms localize cleanly to the structures visible on the selected sagittal slice?</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section class="panel" id="sec-decide" aria-labelledby="decide-heading">
+    <h2 id="decide-heading">4. Weigh the options and decide</h2>
+    <label for="d-question">What decision are you making?</label>
+    <input type="text" id="d-question" placeholder="For example: operate now, or observe with repeat imaging?">
+
+    <label for="d-findings">Findings I am leaning on (clinical and imaging, in words)</label>
+    <textarea id="d-findings" rows="3"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="d-findings">Dictate</button></div>
+
+    <label for="d-gaps">What I do not know yet, and could find out before deciding</label>
+    <textarea id="d-gaps" rows="2"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="d-gaps">Dictate</button></div>
+
+    <div class="two" style="margin-top:1rem">
+      <div class="opt">
+        <label for="opt-a-name">Option A</label>
+        <input type="text" id="opt-a-name" placeholder="In a few words">
+        <label for="opt-a-benefit">Main benefit</label>
+        <input type="text" id="opt-a-benefit">
+        <label for="opt-a-risk">Main risk</label>
+        <input type="text" id="opt-a-risk">
+        <label for="opt-a-needs">What it needs (people, equipment, beds)</label>
+        <input type="text" id="opt-a-needs">
+      </div>
+      <div class="opt">
+        <label for="opt-b-name">Option B</label>
+        <input type="text" id="opt-b-name" placeholder="In a few words">
+        <label for="opt-b-benefit">Main benefit</label>
+        <input type="text" id="opt-b-benefit">
+        <label for="opt-b-risk">Main risk</label>
+        <input type="text" id="opt-b-risk">
+        <label for="opt-b-needs">What it needs (people, equipment, beds)</label>
+        <input type="text" id="opt-b-needs">
+      </div>
+    </div>
+    <p class="hint">Always keep a non-operative or wait option in mind, even if you do not write it above.</p>
+
+    <div class="two">
+      <div>
+        <label for="d-choice">My decision</label>
+        <select id="d-choice">
+          <option value="">Not chosen yet</option>
+          <option value="A">Option A</option>
+          <option value="B">Option B</option>
+          <option value="W">Non-operative or wait</option>
+          <option value="N">Not yet, need more information</option>
+        </select>
+      </div>
+      <div>
+        <label for="d-conf">Confidence</label>
+        <select id="d-conf">
+          <option value="">Not rated</option>
+          <option value="1">1 of 5</option>
+          <option value="2">2 of 5</option>
+          <option value="3">3 of 5</option>
+          <option value="4">4 of 5</option>
+          <option value="5">5 of 5</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="d-why">Why</label>
+    <textarea id="d-why" rows="2"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="d-why">Dictate</button></div>
+
+    <label for="d-change">What would change my mind</label>
+    <textarea id="d-change" rows="2"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="d-change">Dictate</button></div>
+  </section>
+
+  <section class="panel" id="sec-plan" aria-labelledby="plan-heading">
+    <h2 id="plan-heading">5. Plan it, and check you are ready</h2>
+    <p class="hint">Short answers are enough. These are your plan, not suggestions from the tool.</p>
+
+    <label for="p-approach">Approach, and why this corridor over the next best</label>
+    <textarea id="p-approach" rows="2"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="p-approach">Dictate</button></div>
+
+    <label for="p-critical">Critical steps, and the point of no return</label>
+    <textarea id="p-critical" rows="2"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="p-critical">Dictate</button></div>
+
+    <label for="p-bailout">Bailout: uncontrolled bleeding, brain swelling, when to stop</label>
+    <textarea id="p-bailout" rows="2"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="p-bailout">Dictate</button></div>
+
+    <label for="p-post">Post-op watch, and what sends the patient back to theatre or the scanner</label>
+    <textarea id="p-post" rows="2"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="p-post">Dictate</button></div>
+
+    <label for="p-consent">Consent: risks stated, alternatives, what a good outcome means to this patient</label>
+    <textarea id="p-consent" rows="2"></textarea>
+    <div class="row-actions"><button type="button" class="small-button" data-dictate="p-consent">Dictate</button></div>
+
+    <h3>Readiness check</h3>
+    <ul class="check-list" id="readiness-list"></ul>
+    <p class="hint" id="readiness-summary" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="sec-brief" aria-labelledby="brief-heading">
+    <h2 id="brief-heading">6. Brief the team, then record or clear</h2>
+    <div class="controls" style="margin-top:0">
+      <button class="primary" type="button" id="build-brief">Build team brief</button>
+      <button type="button" id="copy-brief">Copy</button>
+      <button type="button" id="speak-brief">Read aloud</button>
+      <button type="button" id="stop-brief">Stop speech</button>
+    </div>
+    <label for="brief-out">Team brief (de-identified)</label>
+    <textarea id="brief-out" class="brief-out" readonly placeholder="Build the brief to see it here."></textarea>
+    <p class="hint" id="brief-status" role="status"></p>
+
+    <label for="h-label">Short label for my history (no names or ID numbers)</label>
+    <input type="text" id="h-label" placeholder="For example: sagittal reconstruction review">
+    <div class="controls">
+      <button class="primary" type="button" id="save-history">Add to history</button>
+      <button type="button" id="clear-session-2">Clear session</button>
+    </div>
+    <p class="warn" id="pii-warn" role="alert" hidden>
+      This may contain something that identifies a patient (a name with a title, a long number, an email address or a phone number, or a link with personal data). Remove it, then try again.
+    </p>
+
+    <h3>My history</h3>
+    <p class="hint">History is kept in this browser on this device only. Come back later and mark how each decision turned out.</p>
+    <div id="history-list"></div>
+    <div class="controls">
+      <button type="button" id="delete-history">Delete all history</button>
+    </div>
+  </section>
+
+  <footer>
+    This tool prompts reflection; it never diagnoses or advises treatment. Nothing is saved unless you choose Add to history, and history stays in this browser on this device. Audio recordings are held in browser memory until cleared or the page is closed. Browser speech recognition, if available, may process audio according to your browser’s implementation.
+  </footer>
+
+  <script>
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+    const btnText = $("btn-text");
+    const btnContrast = $("btn-contrast");
+    const previewImg = $("preview-img");
+    const imageStatus = $("image-status");
+    let uploadedImageUrl = null;
+    const dictationStops = [];
+
+    btnText.addEventListener("click", () => {
+      const enabled = document.body.classList.toggle("large-text");
+      btnText.classList.toggle("active", enabled);
+      btnText.setAttribute("aria-pressed", String(enabled));
+    });
+
+    btnContrast.addEventListener("click", () => {
+      const enabled = document.body.classList.toggle("high-contrast");
+      btnContrast.classList.toggle("active", enabled);
+      btnContrast.setAttribute("aria-pressed", String(enabled));
+    });
+
+    previewImg.addEventListener("load", () => { imageStatus.style.display = "none"; });
+    previewImg.addEventListener("error", () => { imageStatus.style.display = "block"; });
+
+    $("image-preset").addEventListener("change", (event) => {
+      if (uploadedImageUrl) {
+        URL.revokeObjectURL(uploadedImageUrl);
+        uploadedImageUrl = null;
+      }
+      previewImg.src = event.target.value;
+    });
+
+    $("image-upload").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        imageStatus.textContent = "Please choose an image file.";
+        imageStatus.style.display = "block";
+        return;
+      }
+      if (uploadedImageUrl) URL.revokeObjectURL(uploadedImageUrl);
+      uploadedImageUrl = URL.createObjectURL(file);
+      previewImg.src = uploadedImageUrl;
+    });
+
+    function setupRecorder(btnId, statusId, audioId, textId, idleLabel, activeLabel) {
+      const button = $(btnId);
+      const status = $(statusId);
+      const audio = $(audioId);
+      const textarea = $(textId);
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recorder = null;
+      let recognition = null;
+      let chunks = [];
+      let recording = false;
+      let blobUrl = null;
+      let stream = null;
+
+      button.addEventListener("click", async () => {
+        if (recording) {
+          recording = false;
+          button.setAttribute("aria-pressed", "false");
+          if (recorder && recorder.state !== "inactive") recorder.stop();
+          if (recognition) {
+            try { recognition.stop(); } catch (_) {}
+          }
+          button.textContent = idleLabel;
+          button.classList.remove("recording");
+          status.textContent = "Recording stopped.";
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+          status.textContent = "Audio recording is not supported in this browser or context.";
+          return;
+        }
+
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          chunks = [];
+          recorder = new MediaRecorder(stream);
+          recorder.addEventListener("dataavailable", (event) => {
+            if (event.data && event.data.size > 0) chunks.push(event.data);
+          });
+          recorder.addEventListener("stop", () => {
+            if (blobUrl) URL.revokeObjectURL(blobUrl);
+            blobUrl = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
+            audio.src = blobUrl;
+            audio.hidden = false;
+            if (stream) stream.getTracks().forEach((track) => track.stop());
+            stream = null;
+          });
+          recorder.start();
+
+          if (SpeechRec && textarea) {
+            recognition = new SpeechRec();
+            recognition.continuous = true;
+            recognition.interimResults = false;
+            recognition.onresult = (event) => {
+              let transcript = "";
+              for (let i = event.resultIndex; i < event.results.length; i++) {
+                if (event.results[i].isFinal) transcript += event.results[i][0].transcript + " ";
+              }
+              if (transcript.trim()) {
+                textarea.value = (textarea.value.trim() ? textarea.value.trim() + " " : "") + transcript.trim();
+              }
+            };
+            recognition.onerror = () => {
+              status.textContent = "Recording audio; speech-to-text is unavailable or stopped.";
+            };
+            try { recognition.start(); } catch (_) {}
+          }
+
+          recording = true;
+          button.setAttribute("aria-pressed", "true");
+          button.textContent = activeLabel;
+          button.classList.add("recording");
+          status.textContent = "Recording… tap again to stop.";
+        } catch (_) {
+          if (stream) stream.getTracks().forEach((track) => track.stop());
+          stream = null;
+          status.textContent = "Microphone permission was denied or the microphone is unavailable.";
+        }
+      });
+
+      return () => {
+        if (recording) {
+          recording = false;
+          if (recorder && recorder.state !== "inactive") recorder.stop();
+          if (recognition) {
+            try { recognition.stop(); } catch (_) {}
+          }
+        }
+        if (stream) stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+        if (blobUrl) URL.revokeObjectURL(blobUrl);
+        blobUrl = null;
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.hidden = true;
+        button.textContent = idleLabel;
+        button.classList.remove("recording");
+        button.setAttribute("aria-pressed", "false");
+        status.textContent = "Cleared.";
+      };
+    }
+
+    const resetCaseRecorder = setupRecorder(
+      "rec-case-btn", "rec-case-status", "rec-case-audio", "case-notes",
+      "Tap to record case", "Stop recording case"
+    );
+    const resetThoughtsRecorder = setupRecorder(
+      "rec-thoughts-btn", "rec-thoughts-status", "rec-thoughts-audio", "consultant-notes",
+      "Tap to record thoughts", "Stop recording thoughts"
+    );
+
+    /* ---- Dictation for the new decision and plan fields (text only, no audio kept) ---- */
+    function setupDictation() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      document.querySelectorAll("[data-dictate]").forEach((button) => {
+        if (!SpeechRec) { button.hidden = true; return; }
+        const target = $(button.dataset.dictate);
+        let recognition = null;
+        let on = false;
+
+        const stop = () => {
+          on = false;
+          if (recognition) { try { recognition.stop(); } catch (_) {} }
+          button.textContent = "Dictate";
+          button.classList.remove("recording");
+        };
+
+        button.addEventListener("click", () => {
+          if (on) { stop(); return; }
+          recognition = new SpeechRec();
+          recognition.continuous = true;
+          recognition.interimResults = false;
+          recognition.onresult = (event) => {
+            let transcript = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              if (event.results[i].isFinal) transcript += event.results[i][0].transcript + " ";
+            }
+            if (transcript.trim()) {
+              target.value = (target.value.trim() ? target.value.trim() + " " : "") + transcript.trim();
+            }
+          };
+          recognition.onend = () => { if (on) { try { recognition.start(); } catch (_) {} } };
+          recognition.onerror = (event) => {
+            if (event.error === "not-allowed" || event.error === "service-not-allowed") stop();
+          };
+          try {
+            recognition.start();
+            on = true;
+            button.textContent = "Stop";
+            button.classList.add("recording");
+          } catch (_) {}
+        });
+
+        dictationStops.push(stop);
+      });
+    }
+    setupDictation();
+
+    /* ---- Reference links, with which option each source supports ---- */
+    function updateEvidence() {
+      const rows = $("link-list").querySelectorAll("li");
+      const summary = $("evidence-summary");
+      if (!rows.length) { summary.textContent = ""; return; }
+      let a = 0, b = 0, n = 0;
+      rows.forEach((row) => {
+        const value = row.querySelector("select").value;
+        if (value === "A") a++; else if (value === "B") b++; else n++;
+      });
+      summary.textContent = `${rows.length} source${rows.length === 1 ? "" : "s"}: ${a} for A, ${b} for B, ${n} for neither. Counts show direction, not weight.`;
+    }
+
+    $("add-link").addEventListener("click", () => {
+      const titleInput = $("ref-title");
+      const urlInput = $("ref-url");
+      const rawUrl = urlInput.value.trim();
+      if (!rawUrl) {
+        urlInput.focus();
+        return;
+      }
+
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(rawUrl);
+      } catch (_) {
+        urlInput.setCustomValidity("Enter a valid URL beginning with https://");
+        urlInput.reportValidity();
+        return;
+      }
+
+      if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+        urlInput.setCustomValidity("Only http:// and https:// links are allowed.");
+        urlInput.reportValidity();
+        return;
+      }
+      urlInput.setCustomValidity("");
+
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = parsedUrl.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = titleInput.value.trim() || parsedUrl.href;
+
+      const support = document.createElement("select");
+      support.className = "small-button";
+      support.setAttribute("aria-label", "Which option does this source support?");
+      [["N", "Supports neither"], ["A", "Supports A"], ["B", "Supports B"]].forEach(([value, text]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        support.appendChild(option);
+      });
+      support.addEventListener("change", updateEvidence);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "small-button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", "Remove reference link");
+      remove.addEventListener("click", () => { item.remove(); updateEvidence(); });
+
+      item.append(link, support, remove);
+      $("link-list").appendChild(item);
+      titleInput.value = "";
+      urlInput.value = "";
+      updateEvidence();
+    });
+
+    /* ---- Challenge library: written as questions only, never advice ---- */
+    const TR = {
+      head: { name: "Head injury", q: [
+        "GCS trend, motor score, pupils: better, static or falling?",
+        "Does the CT explain the clinical state? If not, what does?",
+        "Are you operating on the scan, or on the patient?",
+        "Antiplatelets or anticoagulants: reversed, and how do you know?",
+        "Secondary insults: hypoxia, hypotension, glucose, temperature, fits. Which are excluded?",
+        "What is your ICP ladder, and which rung are you on?",
+        "Repeat CT: when, and what brings it forward?",
+        "If you decompress: flap size, bone storage, cranioplasty plan?"
+      ] },
+      tum: { name: "Cranial tumour", q: [
+        "Extent of resection against function: where is your line?",
+        "Eloquent cortex or tracts near the margin?",
+        "Do you need tissue first, or is resection the biopsy?",
+        "Oedema and steroids: what is the plan before and after?",
+        "Venous sinus or draining vein involved?",
+        "Adjuvant therapy: can this patient actually get it?",
+        "What would the MDT challenge in this plan?"
+      ] },
+      vas: { name: "Vascular", q: [
+        "What is the rebleed risk, and who carries it while you wait?",
+        "Clip, coil or conservative: what is available here, and who does it well?",
+        "How will you get proximal control?",
+        "Vasospasm and hydrocephalus: who watches, and for how long?",
+        "If an AVM: grade, venous drainage, and the case for leaving it alone?"
+      ] },
+      spi: { name: "Spine", q: [
+        "Neurology: progressing, static or recovering?",
+        "Stable or unstable: what is your evidence?",
+        "Which levels, and why not one fewer or one more?",
+        "What must the final sagittal alignment look like?",
+        "Bone quality: how good is what you are anchoring to?",
+        "What fails first: screw-bone interface, rod or junctional level?",
+        "Blood loss and infection: what is your plan for each?"
+      ] },
+      hyd: { name: "Hydrocephalus and shunts", q: [
+        "Shunt or third ventriculostomy: why for this patient?",
+        "What is your infection risk, and how do you reduce it?",
+        "What are the failure signs, and who will recognise them?",
+        "Who sees them at one week, one month, and when it fails at night?"
+      ] }
+    };
+
+    const PH = {
+      ind: { name: "Indication", q: ["Why operate at all? What does conservative care achieve?", "Are you treating the scan or the patient?", "What is the natural history if you do nothing?"] },
+      tim: { name: "Timing", q: ["Why now, and not in six hours or six days?", "What does waiting cost? What does rushing cost?", "What must be optimised before knife to skin?"] },
+      app: { name: "Approach", q: ["Why this corridor over the next best one?", "What does this exposure buy, and what does it cost?", "What structure sets the limit of this corridor?"] },
+      crit: { name: "Critical steps", q: ["Name the point of no return.", "Which step, done badly, ends the case?", "Where will you deliberately slow down?"] },
+      bail: { name: "Bailout", q: ["Bleeding you cannot control: your first three moves?", "Brain swelling on opening: what is your sequence?", "At what point do you stop and close?"] },
+      post: { name: "Post-op watch", q: ["What are the alarms in the first 24 hours?", "What sends the patient back to theatre or the scanner?", "Who is watching, and do they know what to look for?"] },
+      res: { name: "Resources", q: ["Is there an ICU or HDU bed for this patient tonight?", "Blood, CT, ventilator, monitoring: what if one fails at 3 am?", "What changes if post-op care is not available?"] },
+      con: { name: "Consent", q: ["What numbers did you give for the main risks?", "What does a good outcome mean to this patient?", "Did they hear the option of not operating?"] }
+    };
+
+    const EY = {
+      ana: { name: "Anaesthetist asks", q: ["How will this patient tolerate the position and blood loss?", "What pressure and CO2 targets do you need from me?", "Is this a long case or a fast one?"] },
+      rad: { name: "Radiologist asks", q: ["What does this imaging not show?", "Which finding are you leaning on most?", "Would a repeat scan now change your plan?"] },
+      icu: { name: "ICU nurse asks", q: ["What is normal for this patient, and what is not?", "What do I watch hourly, and when do I call you?", "Which numbers should wake you at night?"] },
+      fam: { name: "The family asks", q: ["Will they walk, talk and know us afterwards?", "What happens if you do nothing?", "What is the worst thing that could happen?"] },
+      mm: { name: "The M&M chair asks", q: ["If this goes wrong, what will we say you missed?", "Was the decision defensible on what you knew then?", "What would you do the same next time?"] },
+      col: { name: "A sceptical colleague asks", q: ["Convince me this is not over-treatment.", "Would you do this for your own relative?", "What is the weakest part of your plan?"] }
+    };
+
+    const TD = [
+      [/subdural|extradural|epidural|haematoma|hematoma|contusion|head injur|\bgcs\b|craniectomy/i, "head"],
+      [/tumou?r|glioma|meningioma|metasta|resection/i, "tum"],
+      [/aneurysm|subarachnoid|\bsah\b|\bavm\b|vasospasm/i, "vas"],
+      [/spine|spinal|scoliosis|kyphosis|fusion|pedicle|lumbar|cervical|thoracic|sagittal/i, "spi"],
+      [/hydroceph|shunt|ventriculo/i, "hyd"]
+    ];
+
+    function fillSelect(id, library) {
+      const select = $(id);
+      Object.keys(library).forEach((key) => {
+        const option = document.createElement("option");
+        option.value = key;
+        option.textContent = library[key].name;
+        select.appendChild(option);
+      });
+    }
+    fillSelect("ch-track", TR);
+    fillSelect("ch-phase", PH);
+    fillSelect("ch-eyes", EY);
+
+    let round = 0;
+    const pick = (list, count, offset) =>
+      Array.from({ length: Math.min(count, list.length) }, (_, i) => list[(offset + i) % list.length]);
+
+    function addPrompt(container, title, text) {
+      const card = document.createElement("div");
+      card.className = "suggestion-card";
+      const strong = document.createElement("strong");
+      strong.textContent = title + ": ";
+      card.append(strong, document.createTextNode(text));
+      container.appendChild(card);
+    }
+
+    function addChallenges(container, text) {
+      let track = $("ch-track").value;
+      const note = $("detected-note");
+      note.textContent = "";
+      if (track === "any") {
+        const match = TD.find((entry) => entry[0].test(text));
+        if (match) {
+          track = match[1];
+          note.textContent = "Sounds like: " + TR[track].name + ". Change the type of case above if that is wrong.";
+        }
+      }
+      const phaseKeys = Object.keys(PH);
+      const eyesKeys = Object.keys(EY);
+      const phaseChoice = $("ch-phase").value;
+      const eyesChoice = $("ch-eyes").value;
+      const phase1 = phaseChoice === "any" ? phaseKeys[round % phaseKeys.length] : phaseChoice;
+      const phase2 = phaseChoice === "any" ? phaseKeys[(round + 3) % phaseKeys.length] : phaseChoice;
+      const eyes = eyesChoice === "any" ? eyesKeys[round % eyesKeys.length] : eyesChoice;
+
+      if (track !== "any") {
+        pick(TR[track].q, 2, round * 2).forEach((q) => addPrompt(container, TR[track].name, q));
+      }
+      addPrompt(container, PH[phase1].name, PH[phase1].q[round % 3]);
+      if (track === "any") addPrompt(container, PH[phase2].name, PH[phase2].q[(round + 1) % 3]);
+      addPrompt(container, EY[eyes].name, EY[eyes].q[round % 3]);
+    }
+
+    $("generate-suggestions").addEventListener("click", () => {
+      const text = ($("case-notes").value + " " + $("consultant-notes").value).toLowerCase();
+      const selectedSlice = $("image-preset").selectedOptions[0].textContent;
+      const container = $("suggestions-container");
+      container.replaceChildren();
+
+      addPrompt(
+        container,
+        "Sagittal slice correlation",
+        `While reviewing ${selectedSlice}, consider whether the visible anatomy is relevant to the clinical question and what limitations apply to this view.`
+      );
+      addPrompt(
+        container,
+        "Cognitive bias guardrail",
+        "If a colleague presented this summary and image, what alternative explanations or assumptions would you ask them to consider?"
+      );
+
+      if (/\b(gait|ventricle|cognitive)\b/.test(text)) {
+        addPrompt(
+          container,
+          "Clinical–imaging correlation",
+          "What findings support or weaken each possibility, and what additional context would help clarify the mismatch?"
+        );
+      }
+
+      if (/\b(acute|sudden)\b/.test(text)) {
+        addPrompt(
+          container,
+          "Urgency check",
+          "Given the reported timing, which features warrant prompt assessment under your local clinical protocols?"
+        );
+      }
+
+      addChallenges(container, text);
+      round++;
+    });
+
+    $("speak-prompts").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) {
+        $("speak-prompts").textContent = "Speech synthesis is not supported";
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const text = $("suggestions-container").innerText.trim();
+      if (!text) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      window.speechSynthesis.speak(utterance);
+    });
+
+    $("stop-speaking").addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+
+    /* ---- Readiness check ---- */
+    const READINESS = [
+      "ICU or HDU bed confirmed",
+      "Blood products available",
+      "Repeat imaging available if needed",
+      "Anaesthetist briefed",
+      "Post-op ventilation or monitoring arranged",
+      "Instruments or implants available",
+      "Consent discussion done, including not operating",
+      "Team knows the bailout plan"
+    ];
+
+    function updateReadiness() {
+      const boxes = $("readiness-list").querySelectorAll("input");
+      const missing = [];
+      boxes.forEach((box, i) => { if (!box.checked) missing.push(READINESS[i]); });
+      $("readiness-summary").textContent = missing.length
+        ? `Not yet confirmed: ${missing.length} of ${READINESS.length}.`
+        : "Everything on the list is confirmed.";
+      return missing;
+    }
+
+    READINESS.forEach((text, i) => {
+      const item = document.createElement("li");
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.id = "ready-" + i;
+      box.addEventListener("change", updateReadiness);
+      label.append(box, document.createTextNode(" " + text));
+      item.appendChild(label);
+      $("readiness-list").appendChild(item);
+    });
+    updateReadiness();
+
+    /* ---- Privacy guard: a reminder, not a guarantee ---- */
+    const looksPersonal = (text) =>
+      /\b\d{6,}\b|@|\+?\d[\d\s-]{8,}\d|\b(Mr|Mrs|Ms|Miss|Master)\.?\s+[A-Z]/.test(text);
+    const linkLooksPersonal = (url) => /@|[?&](name|patient|mrn|pid|id)=/i.test(url);
+
+    function linkRows() {
+      return Array.from($("link-list").querySelectorAll("li")).map((row) => ({
+        title: row.querySelector("a").textContent,
+        url: row.querySelector("a").href,
+        supports: row.querySelector("select").value
+      }));
+    }
+
+    const TEXT_IDS = [
+      "case-notes", "consultant-notes", "d-question", "d-findings", "d-gaps",
+      "opt-a-name", "opt-a-benefit", "opt-a-risk", "opt-a-needs",
+      "opt-b-name", "opt-b-benefit", "opt-b-risk", "opt-b-needs",
+      "d-why", "d-change", "p-approach", "p-critical", "p-bailout", "p-post", "p-consent", "h-label"
+    ];
+
+    function containsPersonalData() {
+      const text = TEXT_IDS.map((id) => $(id).value).join(" ");
+      const links = linkRows();
+      const titles = links.map((l) => (l.title.startsWith("http") ? "" : l.title)).join(" ");
+      return looksPersonal(text + " " + titles) || links.some((l) => linkLooksPersonal(l.url));
+    }
+
+    /* ---- Team brief ---- */
+    const CHOICES = { A: "Option A", B: "Option B", W: "Non-operative or wait", N: "Not yet, need more information" };
+
+    function buildBriefText() {
+      const v = (id) => $(id).value.trim();
+      const optionName = (side) => v("opt-" + side + "-name") || "Option " + side.toUpperCase();
+      const optionLine = (side) => {
+        const parts = [];
+        if (v("opt-" + side + "-benefit")) parts.push("benefit: " + v("opt-" + side + "-benefit"));
+        if (v("opt-" + side + "-risk")) parts.push("main risk: " + v("opt-" + side + "-risk"));
+        if (v("opt-" + side + "-needs")) parts.push("needs: " + v("opt-" + side + "-needs"));
+        return optionName(side) + (parts.length ? " (" + parts.join("; ") + ")" : "");
+      };
+
+      let choice = CHOICES[$("d-choice").value] || "";
+      if ($("d-choice").value === "A") choice = optionName("a");
+      if ($("d-choice").value === "B") choice = optionName("b");
+
+      const links = linkRows();
+      const sources = links.length
+        ? links.map((l) => `${l.title.startsWith("http") ? new URL(l.url).hostname : l.title} (${l.supports === "A" ? "supports A" : l.supports === "B" ? "supports B" : "supports neither"})`).join("; ")
+        : "";
+
+      const missing = updateReadiness();
+      const lines = [
+        "TEAM BRIEF (de-identified)",
+        v("d-question") && "Decision: " + v("d-question"),
+        v("case-notes") && "Case: " + v("case-notes"),
+        v("d-findings") && "Findings relied on: " + v("d-findings"),
+        v("d-gaps") && "Not yet known: " + v("d-gaps"),
+        (v("opt-a-name") || v("opt-a-benefit") || v("opt-a-risk")) && "A: " + optionLine("a"),
+        (v("opt-b-name") || v("opt-b-benefit") || v("opt-b-risk")) && "B: " + optionLine("b"),
+        sources && "Sources: " + sources,
+        choice && "Leaning: " + choice + ($("d-conf").value ? " (confidence " + $("d-conf").value + " of 5)" : ""),
+        v("d-why") && "Why: " + v("d-why"),
+        v("d-change") && "What would change my mind: " + v("d-change"),
+        v("p-approach") && "Approach: " + v("p-approach"),
+        v("p-critical") && "Critical steps: " + v("p-critical"),
+        v("p-bailout") && "Bailout: " + v("p-bailout"),
+        v("p-post") && "Post-op watch: " + v("p-post"),
+        v("p-consent") && "Consent: " + v("p-consent"),
+        missing.length && "Not yet confirmed: " + missing.join("; ")
+      ];
+      return lines.filter(Boolean).join("\n");
+    }
+
+    $("build-brief").addEventListener("click", () => {
+      $("pii-warn").hidden = true;
+      if (containsPersonalData()) {
+        $("pii-warn").hidden = false;
+        $("brief-out").value = "";
+        return;
+      }
+      $("brief-out").value = buildBriefText();
+      $("brief-status").textContent = "Brief built. Check it before sharing.";
+    });
+
+    $("copy-brief").addEventListener("click", async () => {
+      const text = $("brief-out").value;
+      if (!text) { $("brief-status").textContent = "Build the brief first."; return; }
+      try {
+        await navigator.clipboard.writeText(text);
+        $("brief-status").textContent = "Copied.";
+      } catch (_) {
+        $("brief-out").select();
+        $("brief-status").textContent = "Copy is not available here. The text is selected: press Ctrl+C or use the share menu.";
+      }
+    });
+
+    $("speak-brief").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) { $("brief-status").textContent = "Speech is not supported in this browser."; return; }
+      const text = $("brief-out").value.trim();
+      if (!text) { $("brief-status").textContent = "Build the brief first."; return; }
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    });
+
+    $("stop-brief").addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+
+    /* ---- History: kept on this device only ---- */
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem("case-sparring-history") || "[]"); } catch (_) { return []; }
+    }
+    function storeHistory(items) {
+      try { localStorage.setItem("case-sparring-history", JSON.stringify(items)); return true; } catch (_) { return false; }
+    }
+
+    const OUTCOMES = [["better", "Better than expected"], ["same", "As expected"], ["worse", "Worse than expected"]];
+
+    function renderHistory() {
+      const list = $("history-list");
+      list.replaceChildren();
+      const items = loadHistory();
+      if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "hint";
+        empty.textContent = "Nothing saved yet.";
+        list.appendChild(empty);
+        return;
+      }
+      items.slice().reverse().forEach((item) => {
+        const box = document.createElement("div");
+        box.className = "hist-item";
+
+        const title = document.createElement("strong");
+        title.textContent = item.label;
+        const meta = document.createElement("span");
+        meta.className = "hint";
+        meta.textContent = " " + item.month + (item.choice ? ", " + item.choice : "") + (item.conf ? ", confidence " + item.conf + " of 5" : "");
+
+        const outcomeRow = document.createElement("div");
+        outcomeRow.className = "row-actions";
+        const prompt = document.createElement("span");
+        prompt.className = "hint";
+        prompt.textContent = "How did it turn out?";
+        outcomeRow.appendChild(prompt);
+        OUTCOMES.forEach(([key, text]) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "small-button" + (item.outcome === key ? " active" : "");
+          b.setAttribute("aria-pressed", String(item.outcome === key));
+          b.textContent = text;
+          b.addEventListener("click", () => {
+            const all = loadHistory();
+            const target = all.find((x) => x.id === item.id);
+            if (target) { target.outcome = target.outcome === key ? "" : key; storeHistory(all); renderHistory(); }
+          });
+          outcomeRow.appendChild(b);
+        });
+
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Show brief";
+        const pre = document.createElement("pre");
+        pre.textContent = item.brief;
+        details.append(summary, pre);
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "small-button";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", () => {
+          storeHistory(loadHistory().filter((x) => x.id !== item.id));
+          renderHistory();
+        });
+
+        box.append(title, meta, outcomeRow, details, remove);
+        list.appendChild(box);
+      });
+    }
+
+    $("save-history").addEventListener("click", () => {
+      $("pii-warn").hidden = true;
+      const label = $("h-label").value.trim();
+      if (!label) { $("brief-status").textContent = "Add a short label first."; $("h-label").focus(); return; }
+      if (containsPersonalData()) { $("pii-warn").hidden = false; return; }
+      const brief = buildBriefText();
+      $("brief-out").value = brief;
+      const choiceCode = $("d-choice").value;
+      const choiceText = choiceCode === "A" ? ($("opt-a-name").value.trim() || "Option A")
+        : choiceCode === "B" ? ($("opt-b-name").value.trim() || "Option B")
+        : (CHOICES[choiceCode] || "");
+      const items = loadHistory();
+      items.push({
+        id: Date.now(),
+        month: new Date().toLocaleString("en-GB", { month: "short", year: "numeric" }),
+        label,
+        choice: choiceText,
+        conf: $("d-conf").value,
+        brief,
+        outcome: ""
+      });
+      if (storeHistory(items)) {
+        $("brief-status").textContent = "Added to history.";
+        $("h-label").value = "";
+        renderHistory();
+      } else {
+        $("brief-status").textContent = "Could not save on this device.";
+      }
+    });
+
+    let deleteArmed = 0;
+    $("delete-history").addEventListener("click", () => {
+      const button = $("delete-history");
+      if (Date.now() - deleteArmed < 3000) {
+        storeHistory([]);
+        deleteArmed = 0;
+        button.textContent = "Delete all history";
+        renderHistory();
+        return;
+      }
+      deleteArmed = Date.now();
+      button.textContent = "Tap again to delete all history";
+      setTimeout(() => { button.textContent = "Delete all history"; }, 3000);
+    });
+
+    /* ---- Clear the whole session (history is kept) ---- */
+    function clearSession() {
+      TEXT_IDS.forEach((id) => { $(id).value = ""; });
+      $("brief-out").value = "";
+      $("brief-status").textContent = "";
+      $("pii-warn").hidden = true;
+      $("d-choice").value = "";
+      $("d-conf").value = "";
+      $("ch-track").value = "any";
+      $("ch-phase").value = "any";
+      $("ch-eyes").value = "any";
+      $("detected-note").textContent = "";
+      round = 0;
+      $("link-list").replaceChildren();
+      updateEvidence();
+      $("readiness-list").querySelectorAll("input").forEach((box) => { box.checked = false; });
+      updateReadiness();
+      $("image-upload").value = "";
+      $("image-preset").value = "assets/brain_case_1_slice_3.webp";
+
+      if (uploadedImageUrl) {
+        URL.revokeObjectURL(uploadedImageUrl);
+        uploadedImageUrl = null;
+      }
+      previewImg.src = $("image-preset").value;
+      imageStatus.style.display = "none";
+
+      resetCaseRecorder();
+      resetThoughtsRecorder();
+      dictationStops.forEach((stop) => stop());
+
+      const container = $("suggestions-container");
+      container.replaceChildren();
+      addPrompt(container, "Premature closure check", "What finding would contradict your leading hypothesis?");
+      addPrompt(container, "Anatomical correlation", "Do the clinical symptoms localize cleanly to the structures visible on the selected sagittal slice?");
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    $("btn-clear").addEventListener("click", clearSession);
+    $("clear-session-2").addEventListener("click", clearSession);
+
+    renderHistory();
+  </script>
+</body>
+</html>
