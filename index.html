@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A local pre-operative case-sparring tool for surgical teams. Prompts reflection on surgical approaches and does not diagnose or advise treatment.">
+  <title>Pre-Op Case Sparring</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Pre-Op Case Sparring <span class="badge">Local-first</span></h1>
+    <p><strong>Use de-identified cases only.</strong> A cognitive sparring tool for surgical approach planning and pre-op huddles. It does not diagnose, navigate, or recommend treatment.</p>
+    <div class="controls">
+      <button id="btn-text" type="button" aria-pressed="false">Larger text</button>
+      <button id="btn-contrast" type="button" aria-pressed="false">High contrast</button>
+      <button id="btn-clear" type="button">Clear session</button>
+      <button onclick="window.location.href='pre-op-huddle.html'">Go to Pre-Op Huddle</button>
+
+    </div>
+  </header>
+
+  <main class="grid">
+    <div>
+      <section class="panel" aria-labelledby="context-heading">
+        <h2 id="context-heading">1. Surgical context &amp; planned approach</h2>
+        <div class="two-col">
+          <div>
+            <label for="specialty-select">Surgical specialty</label>
+            <select id="specialty-select">
+              <option value="neurosurgery">Neurosurgery (Neuronavigation &amp; Cranial/Spine)</option>
+              <option value="urology">Urology (Pelvic, Renal &amp; Endourologic)</option>
+              <option value="pediatrics">Pediatrics (Congenital &amp; Age-Adapted Anatomy)</option>
+              <option value="general">General / Multi-disciplinary</option>
+            </select>
+          </div>
+          <div>
+            <label for="approach-input">Planned corridor / direct approach</label>
+            <input type="text" id="approach-input" placeholder="e.g., Direct transcortical, retroperitoneal, posterior sagittal...">
+          </div>
+        </div>
+
+        <label for="case-notes">De-identified clinical &amp; anatomical summary</label>
+        <textarea id="case-notes" rows="4" placeholder="Summarize lesion location, critical adjacent vessels/nerves, anatomical variants, or time-critical bottlenecks..."></textarea>
+
+        <div class="voice-box">
+          <div class="controls">
+            <button type="button" id="rec-case-btn" aria-pressed="false">Tap to record case</button>
+            <span id="rec-case-status" class="hint" aria-live="polite">Ready to record case overview</span>
+          </div>
+          <audio id="rec-case-audio" controls hidden></audio>
+        </div>
+
+        <label for="image-preset">Pre-op imaging reference or local slice</label>
+        <div class="controls image-controls">
+          <select id="image-preset" aria-label="Choose an imaging reference">
+            <option value="assets/brain_case_1_slice_1.webp">Case 01 — Slice 1 (Lateral sagittal)</option>
+            <option value="assets/brain_case_1_slice_2.webp">Case 01 — Slice 2 (Parasagittal)</option>
+            <option value="assets/brain_case_1_slice_3.webp" selected>Case 01 — Slice 3 (Midline sagittal)</option>
+            <option value="assets/brain_case_2_slice_1.webp">Case 02 — Slice 1 (Lateral sagittal)</option>
+            <option value="assets/brain_case_2_slice_2.webp">Case 02 — Slice 2 (Parasagittal)</option>
+            <option value="assets/brain_case_2_slice_3.webp">Case 02 — Slice 3 (Midline sagittal)</option>
+            <option value="assets/brain_case_3_slice_1.webp">Case 03 — Slice 1 (Lateral sagittal)</option>
+            <option value="assets/brain_case_3_slice_2.webp">Case 03 — Slice 2 (Parasagittal)</option>
+            <option value="assets/brain_case_3_slice_3.webp">Case 03 — Slice 3 (Midline sagittal)</option>
+            <option value="assets/brain_case_4_slice_1.webp">Case 04 — Slice 1 (Lateral sagittal)</option>
+            <option value="assets/brain_case_4_slice_2.webp">Case 04 — Slice 2 (Parasagittal)</option>
+            <option value="assets/brain_case_4_slice_3.webp">Case 04 — Slice 3 (Midline sagittal)</option>
+          </select>
+          <input type="file" id="image-upload" accept="image/*" aria-label="Choose a local image">
+        </div>
+        <div class="mri-frame">
+          <img id="preview-img" src="assets/brain_case_1_slice_3.webp" alt="Selected pre-operative imaging slice">
+          <p id="image-status" class="hint" hidden>Preview image not loaded. Upload a de-identified scan or check the assets folder.</p>
+        </div>
+
+        <label for="ref-title">Reference guidelines, surgical atlases, or SOP links</label>
+        <div class="reference-controls">
+          <input type="text" id="ref-title" placeholder="Link title">
+          <input type="url" id="ref-url" placeholder="https://example.org/reference" aria-label="Reference URL">
+          <button type="button" id="add-link">Add link</button>
+        </div>
+        <ul id="link-list" class="link-list" aria-label="Added reference links"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="briefing-heading">
+        <h2 id="briefing-heading">2. Surgeon pre-op briefing</h2>
+        <p class="hint">Talk through your entry point, trajectory, landmarks, and potential intraoperative pitfalls. Audio stays in memory for this session.</p>
+        <div class="voice-box">
+          <div class="controls">
+            <button type="button" id="rec-thoughts-btn" aria-pressed="false">Tap to record briefing</button>
+            <span id="rec-thoughts-status" class="hint" aria-live="polite">Ready to record surgical reasoning</span>
+          </div>
+          <audio id="rec-thoughts-audio" controls hidden></audio>
+        </div>
+        <label for="consultant-notes">Briefing transcript / notes</label>
+        <textarea id="consultant-notes" rows="4" placeholder="Describe the rationale, landmarks, alternatives, and bailout considerations..."></textarea>
+      </section>
+
+      <section class="panel" aria-labelledby="backend-heading">
+        <h2 id="backend-heading">Optional local AI backend</h2>
+        <p class="hint">Connect to a local RAG/LLM endpoint. If it is unavailable or returns no prompts, the page uses offline reflection prompts.</p>
+        <label for="api-endpoint">Local inference endpoint URL</label>
+        <input type="url" id="api-endpoint" placeholder="http://localhost:8000/generate">
+      </section>
+    </div>
+
+    <aside>
+      <section class="panel" aria-labelledby="sparring-heading">
+        <h2 id="sparring-heading">3. Pre-op sparring prompts</h2>
+        <button id="generate-suggestions" class="primary" type="button">Spar on surgical approach</button>
+        <p id="gen-status" class="hint" role="status" aria-live="polite"></p>
+        <div id="suggestions-container">
+          <div class="suggestion-card"><strong>Direct approach justification:</strong> What makes your chosen corridor safer than an alternative trajectory, and which critical structures are close to the path?</div>
+          <div class="suggestion-card"><strong>OR time &amp; registration drift check:</strong> If navigation accuracy degrades, which fixed anatomical landmarks will you rely on?</div>
+          <div class="suggestion-card"><strong>Premature closure check:</strong> What finding would prompt you to reassess the exposure or planned alternative?</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer>
+    Built for pre-operative surgical reflection and education. Never diagnoses or advises clinical care. Use de-identified information only.
+  </footer>
+</body>
+</html>

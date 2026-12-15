@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A local pre-operative huddle and walk-through builder for surgical teams. It asks questions and records the team's plan. It does not diagnose, navigate or recommend treatment.">
+  <title>Pre-Op Huddle Builder</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fff;
+      --text: #111827;
+      --muted: #4b5563;
+      --card: #f9fafb;
+      --border: #9ca3af;
+      --accent: #1d4ed8;
+      --danger: #b91c1c;
+      --ok: #15803d;
+      --highlight: #eff6ff;
+      --font-size: 16px;
+    }
+    body.high-contrast {
+      color-scheme: dark;
+      --bg: #000;
+      --text: #fff;
+      --muted: #e5e7eb;
+      --card: #111;
+      --border: #fff;
+      --accent: #facc15;
+      --danger: #f87171;
+      --ok: #86efac;
+      --highlight: #1f2937;
+    }
+    body.large-text { --font-size: 20px; }
+
+    * { box-sizing: border-box; }
+
+    body {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: var(--font-size);
+      line-height: 1.6;
+    }
+
+    header { border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+    h1, h2, h3 { line-height: 1.25; margin-top: 0; }
+    h3 { margin: 1.1rem 0 0.3rem; font-size: 1.05em; }
+
+    .badge {
+      display: inline-block; padding: 0.1rem 0.6rem; border: 1px solid var(--border);
+      border-radius: 999px; background: var(--highlight); font-size: 0.5em; vertical-align: middle; font-weight: 600;
+    }
+
+    .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
+
+    button, input, textarea, select {
+      max-width: 100%; padding: 0.55rem 0.85rem; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--bg); color: var(--text); font: inherit;
+    }
+    button { background: var(--card); cursor: pointer; }
+    button:hover, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible,
+    svg g:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+    body.high-contrast button.primary { color: #000; }
+    button.active { border-color: var(--accent); font-weight: 700; background: var(--highlight); }
+    button.small { padding: 0.2rem 0.6rem; font-size: 0.85em; }
+    button.recording { background: var(--danger); color: #fff; border-color: var(--danger); font-weight: 700; }
+    body.high-contrast button.recording { color: #000; }
+
+    .panel { padding: 1.25rem; margin-bottom: 1.25rem; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+    .panel[hidden] { display: none; }
+    label { display: block; margin: 0.9rem 0 0.3rem; font-weight: 650; }
+    input[type="text"], input[type="url"], input[type="number"], textarea, select { width: 100%; }
+    textarea { resize: vertical; }
+    .hint { color: var(--muted); font-size: 0.9em; margin: 0.25rem 0; }
+
+    .flow { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0 0; padding: 0; list-style: none; }
+    .flow a {
+      display: inline-block; padding: 0.3rem 0.85rem; border: 1px solid var(--border);
+      border-radius: 999px; background: var(--card); color: var(--text); text-decoration: none; font-size: 0.9em;
+    }
+    .flow a:hover, .flow a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .warn { padding: 0.65rem 0.9rem; margin: 0.75rem 0 0; border: 1px solid var(--danger); border-radius: 6px; color: var(--danger); font-weight: 600; }
+    .warn[hidden] { display: none; }
+    .banner { padding: 0.7rem 1rem; margin: 0.75rem 0; border-left: 6px solid var(--danger); border-radius: 4px; background: var(--highlight); }
+    .banner.reviewed { border-left-color: var(--ok); }
+
+    .with-btn { display: flex; gap: 0.5rem; align-items: center; }
+    .with-btn input, .with-btn textarea { flex: 1 1 auto; }
+
+    .q-group { margin-top: 1rem; }
+    .check-row { padding: 0.7rem 0; border-bottom: 1px dashed var(--border); }
+    .check-row .q { margin: 0 0 0.4rem; font-weight: 600; }
+    .seg { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+    .status { padding: 0.25rem 0.7rem; font-size: 0.9em; }
+    .status.on { font-weight: 700; background: var(--highlight); border-width: 2px; }
+    .status.settled.on { border-color: var(--ok); }
+    .status.check.on { border-color: var(--danger); }
+    .status.na.on { border-color: var(--accent); }
+
+    .ready-list { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.4rem; }
+    .check-line { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0; font-weight: 500; }
+    .check-line input { width: 1.2rem; height: 1.2rem; margin-top: 0.25rem; flex: none; padding: 0; }
+
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .img-wrap { margin-top: 0.75rem; padding: 0.75rem; border-radius: 6px; background: #000; text-align: center; }
+    .img-wrap[hidden] { display: none; }
+    .img-wrap img { max-width: 100%; max-height: 320px; object-fit: contain; }
+    .link-list { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+    .link-list li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px dashed var(--border); overflow-wrap: anywhere; }
+    .link-list a { color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; margin-top: 0.5rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--bg); }
+    th, td { padding: 0.4rem; border: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    thead th { background: var(--highlight); font-size: 0.85em; }
+    td input { min-width: 5.5rem; padding: 0.35rem 0.5rem; }
+    td.differs { font-weight: 700; white-space: nowrap; }
+
+    .visual { margin: 0.75rem 0; padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
+    .visual svg { display: block; width: 100%; height: auto; max-height: 340px; }
+    .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+    .role-card { padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+    .role-card ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+    .wrong { margin-top: 1rem; padding: 0.75rem 1rem; border-left: 6px solid var(--danger); border-radius: 4px; background: var(--highlight); }
+    .wrong p { margin: 0.25rem 0; }
+
+    .sheet { width: 100%; min-height: 320px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+    .editor { margin-top: 1rem; padding: 1rem; border: 2px dashed var(--border); border-radius: 8px; background: var(--bg); }
+    .editor[hidden] { display: none; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0; }
+    .hist-item { padding: 0.75rem; margin-top: 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+    .hist-item pre { white-space: pre-wrap; font: inherit; margin: 0.5rem 0 0; }
+
+    footer { padding-top: 1rem; margin-top: 2rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.88em; }
+    #print-area { display: none; }
+
+    @media (max-width: 780px) { .two { grid-template-columns: 1fr; } }
+
+    @media print {
+      body > *:not(#print-area) { display: none !important; }
+      #print-area { display: block; white-space: pre-wrap; font: 12pt/1.5 system-ui, sans-serif; color: #000; background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pre-Op Huddle Builder <span class="badge">Local-first</span></h1>
+    <p><strong>Use de-identified cases only.</strong> Pick a procedure card, record the case facts and the implant plan, work through the checks, rehearse the operation stage by stage, and build a one-page sheet for each person in the room. It asks questions. It does not diagnose, navigate, calculate sizes or recommend treatment.</p>
+    <div class="controls">
+      <button id="btn-text" type="button" aria-pressed="false">Larger text</button>
+      <button id="btn-contrast" type="button" aria-pressed="false">High contrast</button>
+      <button id="btn-clear" type="button">Clear session</button>
+      <span id="status" class="hint" role="status" aria-live="polite"></span>
+    </div>
+    <nav aria-label="Steps">
+      <ol class="flow">
+        <li><a href="#sec-card">1 Card</a></li>
+        <li><a href="#sec-facts">2 Case facts</a></li>
+        <li><a href="#sec-plan">3 Implant plan</a></li>
+        <li><a href="#sec-checks">4 Checks</a></li>
+        <li><a href="#sec-walk">5 Walk-through</a></li>
+        <li><a href="#sec-sheet">6 Sheets</a></li>
+        <li><a href="#sec-after">7 After the case</a></li>
+      </ol>
+    </nav>
+    <p id="pii-warn" class="warn" role="alert" hidden>
+      This may contain something that identifies a patient (a name with a title, a long number, an email address or a phone number). Remove it before building a sheet or saving.
+    </p>
+  </header>
+
+  <main>
+    <!-- 1. CARD -->
+    <section class="panel" id="sec-card" aria-labelledby="h-card">
+      <h2 id="h-card">1. Procedure card</h2>
+      <p class="hint">A card holds the checks and the walk-through for one operation. The starter card is a draft. Replace it with the operating consultant's own.</p>
+      <label for="card-select">Procedure</label>
+      <select id="card-select"></select>
+      <div id="card-banner" class="banner"></div>
+      <div class="controls" style="margin-top:0">
+        <button id="btn-edit" type="button">Edit this card</button>
+        <button id="btn-new" type="button">New card</button>
+      </div>
+
+      <div id="editor" class="editor" hidden>
+        <h3 style="margin-top:0">Edit card</h3>
+        <label for="ed-name">Procedure name</label>
+        <input type="text" id="ed-name">
+        <div class="two">
+          <div>
+            <label for="ed-author">Written by</label>
+            <input type="text" id="ed-author" placeholder="Name of the person who wrote the checks">
+          </div>
+          <div>
+            <label for="ed-reviewed">Reviewed by (leave empty if not reviewed)</label>
+            <input type="text" id="ed-reviewed" placeholder="Consultant name">
+          </div>
+        </div>
+        <label class="check-line" for="ed-plan" style="margin-top:0.9rem">
+          <input type="checkbox" id="ed-plan">
+          <span>This card has an implant plan table (planned and actual sizes)</span>
+        </label>
+        <label for="ed-fields">Case facts to record (one per line)</label>
+        <textarea id="ed-fields" rows="5"></textarea>
+        <label for="ed-checks">Checks (one per line. Start a line with # for a group heading)</label>
+        <textarea id="ed-checks" rows="10"></textarea>
+        <label for="ed-ready">Readiness items (one per line)</label>
+        <textarea id="ed-ready" rows="6"></textarea>
+        <label for="ed-stages">Walk-through stages</label>
+        <p class="hint">Start each stage with ## and its name. Then use lines beginning visual: (room, position, drape, layers, construct, confirm or recovery), surgeon:, anaesthesia:, nursing:, monitoring:, choose: and wrong:. You can repeat a line type.</p>
+        <textarea id="ed-stages" rows="16"></textarea>
+        <div class="controls">
+          <button id="ed-save" class="primary" type="button">Save card</button>
+          <button id="ed-cancel" type="button">Cancel</button>
+          <button id="ed-delete" type="button">Delete card</button>
+          <button id="ed-reset" type="button">Restore starter card</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CASE FACTS -->
+    <section class="panel" id="sec-facts" aria-labelledby="h-facts">
+      <h2 id="h-facts">2. Case facts</h2>
+      <p class="hint">Short answers, no names, no ID numbers, no exact dates. Tap Dictate to speak instead of typing.</p>
+      <div id="facts"></div>
+
+      <h3>Reference image (optional, this session only)</h3>
+      <p class="hint">Use the hospital's own viewer for diagnostic images. This preview is only a reminder on screen and is never saved.</p>
+      <label class="check-line" for="img-ok" style="margin-top:0.5rem">
+        <input type="checkbox" id="img-ok">
+        <span>I checked that no name, ID number or date is visible on this image.</span>
+      </label>
+      <input type="file" id="img-file" accept="image/*" aria-label="Choose a local image" disabled style="margin-top:0.5rem">
+      <div id="img-wrap" class="img-wrap" hidden>
+        <img id="img-preview" alt="Local reference image, shown for this session only">
+      </div>
+      <div class="controls"><button id="img-remove" type="button" class="small">Remove image</button></div>
+
+      <h3>References (optional)</h3>
+      <div class="two">
+        <input type="text" id="ref-title" placeholder="Link title" aria-label="Link title">
+        <input type="url" id="ref-url" placeholder="https://example.org/reference" aria-label="Reference address">
+      </div>
+      <div class="controls"><button id="add-link" type="button">Add link</button></div>
+      <ul id="link-list" class="link-list" aria-label="Added references"></ul>
+    </section>
+
+    <!-- 3. IMPLANT PLAN -->
+    <section class="panel" id="sec-plan" aria-labelledby="h-plan">
+      <h2 id="h-plan">3. Implant plan: planned and actual</h2>
+      <p class="hint">Copy the numbers from the surgeon's own viewer or workstation. This page never calculates or chooses sizes. Fill in the Actual columns during or after the case. "Differs?" only compares what you typed.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Level or site</th>
+              <th scope="col">Side</th>
+              <th scope="col">Planned length (mm)</th>
+              <th scope="col">Planned diameter (mm)</th>
+              <th scope="col">Trajectory note</th>
+              <th scope="col">Actual length (mm)</th>
+              <th scope="col">Actual diameter (mm)</th>
+              <th scope="col">Differs?</th>
+              <th scope="col"><span class="hint">Row</span></th>
+            </tr>
+          </thead>
+          <tbody id="plan-body"></tbody>
+        </table>
+      </div>
+      <div class="controls"><button id="plan-add" type="button">Add row</button></div>
+    </section>
+
+    <!-- 4. CHECKS -->
+    <section class="panel" id="sec-checks" aria-labelledby="h-checks">
+      <h2 id="h-checks">4. Checks</h2>
+      <p class="hint">For each question choose Settled, Needs checking or Not applicable. Anything marked Needs checking goes to the top of the sheet.</p>
+      <p id="progress" class="hint" aria-live="polite"></p>
+      <div id="checks"></div>
+
+      <h3>Readiness</h3>
+      <ul id="ready-list" class="ready-list"></ul>
+    </section>
+
+    <!-- 5. WALK-THROUGH -->
+    <section class="panel" id="sec-walk" aria-labelledby="h-walk">
+      <h2 id="h-walk">5. Walk-through</h2>
+      <p class="hint">Two people, one stage at a time. One talks it through. The other asks what could go wrong. Choose a role to see only that person's part. The pictures are simple schematics, not anatomy.</p>
+      <div id="role-chips" class="chips" role="group" aria-label="Role"></div>
+      <div id="walk"></div>
+    </section>
+
+    <!-- 6. SHEETS -->
+    <section class="panel" id="sec-sheet" aria-labelledby="h-sheet">
+      <h2 id="h-sheet">6. Sheets for the team</h2>
+      <p class="hint">A one-page list for the whole team, or just one person's part. Questions and decisions only.</p>
+      <label for="sheet-role">Sheet for</label>
+      <select id="sheet-role">
+        <option value="team">Whole team</option>
+        <option value="surgeon">Surgeon</option>
+        <option value="anaesthesia">Anaesthesia</option>
+        <option value="nursing">Nursing</option>
+        <option value="monitoring">Monitoring</option>
+      </select>
+      <div class="controls">
+        <button id="build-sheet" class="primary" type="button">Build sheet</button>
+        <button id="copy-sheet" type="button">Copy</button>
+        <button id="print-sheet" type="button">Print</button>
+        <button id="speak-sheet" type="button">Read aloud</button>
+        <button id="stop-sheet" type="button">Stop speech</button>
+      </div>
+      <label for="sheet-out">Sheet (de-identified)</label>
+      <textarea id="sheet-out" class="sheet" readonly placeholder="Choose Build sheet."></textarea>
+
+      <details id="assistant" style="margin-top:1rem">
+        <summary>Optional: local assistant to tidy the case facts (off by default)</summary>
+        <p class="hint">Sends only the case facts to a model running on this device. The address must be on localhost, so nothing leaves the machine. It may only rewrite what you typed. Answers that sound like advice are discarded. You must review the result.</p>
+        <label for="ai-url">Local address</label>
+        <input type="text" id="ai-url" placeholder="http://localhost:8000/generate">
+        <div class="controls">
+          <button id="ai-run" type="button">Tidy case facts</button>
+          <button id="ai-use" type="button">Use in sheet</button>
+        </div>
+        <p id="ai-status" class="hint" role="status" aria-live="polite"></p>
+        <label for="ai-out">Tidied summary (review and edit)</label>
+        <textarea id="ai-out" rows="5"></textarea>
+      </details>
+    </section>
+
+    <!-- 7. AFTER -->
+    <section class="panel" id="sec-after" aria-labelledby="h-after">
+      <h2 id="h-after">7. After the case (two minutes)</h2>
+      <p class="hint">Update the Actual columns in the implant plan first. What you learn here improves the card and shows where time is lost.</p>
+
+      <label for="d-differed">What differed from the plan?</label>
+      <div class="with-btn"><textarea id="d-differed" rows="2"></textarea><span id="dict-differed"></span></div>
+
+      <label for="d-missed">What did we nearly miss?</label>
+      <div class="with-btn"><textarea id="d-missed" rows="2"></textarea><span id="dict-missed"></span></div>
+
+      <label for="d-add">A check I would add to this card</label>
+      <div class="with-btn"><input type="text" id="d-add"><span id="dict-add"></span></div>
+      <div class="controls"><button id="d-add-btn" type="button" class="small">Add to the card</button></div>
+
+      <div class="two">
+        <div>
+          <label for="d-outcome">How did it go compared with the plan?</label>
+          <select id="d-outcome">
+            <option value="">Not recorded</option>
+            <option value="As planned">As planned</option>
+            <option value="Better than planned">Better than planned</option>
+            <option value="Harder than planned">Harder than planned</option>
+          </select>
+        </div>
+        <div>
+          <label for="d-minutes">Operating time in minutes, if you track it</label>
+          <input type="number" id="d-minutes" min="0" step="1" inputmode="numeric">
+        </div>
+      </div>
+
+      <label>Any delays? (tick all that apply)</label>
+      <div id="delay-tags" class="chips"></div>
+
+      <label for="d-label">Short label for history (no names or ID numbers)</label>
+      <input type="text" id="d-label" placeholder="For example: theatre 2, morning list">
+
+      <div class="controls">
+        <button id="save-history" class="primary" type="button">Add to history</button>
+        <button id="clear-2" type="button">Clear session</button>
+      </div>
+
+      <h3>My history</h3>
+      <p class="hint">Kept in this browser on this device only.</p>
+      <p id="hist-summary" class="hint" aria-live="polite"></p>
+      <div id="history-list"></div>
+      <div class="controls"><button id="delete-history" type="button">Delete all history</button></div>
+    </section>
+  </main>
+
+  <div id="print-area" aria-hidden="true"></div>
+
+  <footer>
+    Built for pre-operative reflection and team communication. It never diagnoses, navigates, calculates implant sizes or advises clinical care. The starter card and its pictures are drafts written as questions and simple schematics only. They must be reviewed and replaced by the operating consultant. Use de-identified information only. Browser dictation may use your browser's speech service.
+  </footer>
+
+  <script>
+    "use strict";
+
+    /* ---------- Helpers ---------- */
+    const $ = (id) => document.getElementById(id);
+
+    function h(tag, props = {}, ...kids) {
+      const node = document.createElement(tag);
+      let value;
+      for (const [key, val] of Object.entries(props)) {
+        if (key === "class") node.className = val;
+        else if (key === "text") node.textContent = val;
+        else if (key === "value") value = val;
+        else if (key === "checked") node.checked = Boolean(val);
+        else if (key.startsWith("on") && typeof val === "function") node.addEventListener(key.slice(2), val);
+        else if (val !== false && val != null) node.setAttribute(key, val === true ? "" : val);
+      }
+      kids.flat().forEach((kid) => { if (kid != null) node.append(kid); });
+      if (value !== undefined) node.value = value;
+      return node;
+    }
+
+    const SVGNS = "http://www.w3.org/2000/svg";
+    function S(tag, attrs = {}, text) {
+      const node = document.createElementNS(SVGNS, tag);
+      for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+    function setStatus(message) { $("status").textContent = message; }
+
+    const ROLES = [["surgeon", "Surgeon"], ["anaesthesia", "Anaesthesia"], ["nursing", "Nursing"], ["monitoring", "Monitoring"]];
+    const DELAY_TAGS = ["Waiting for blood", "Imaging", "Implants or instruments", "Bed or anaesthesia", "Team not ready", "Other"];
+    const STATUS = [["settled", "Settled"], ["check", "Needs checking"], ["na", "Not applicable"]];
+    const CARDS_KEY = "preop-huddle-cards-v2";
+    const HIST_KEY = "preop-huddle-history-v2";
+
+    /* ---------- Starter card: a DRAFT written as questions only ---------- */
+    const STARTER_CARD = {
+      id: "cervical-lateral-mass",
+      name: "Cervical lateral mass fixation",
+      draft: true,
+      plan: true,
+      author: "Starter draft, not written by a surgeon",
+      reviewed: "",
+      fields: [
+        "Levels planned (for example C3 to C6)",
+        "Baseline neurology, in one line",
+        "Bone quality: your impression",
+        "Scan notes: lateral mass size, vertebral artery side and position, variants",
+        "Previous surgery or deformity"
+      ],
+      groups: [
+        { name: "Plan", checks: [
+          "Why this construct and these levels?",
+          "What would make you change the plan once you see the exposure?",
+          "What is the plan if a screw cannot be placed at a level?"
+        ] },
+        { name: "Anatomy and safety", checks: [
+          "Where is each vertebral artery relative to the planned screw paths, and how do you know?",
+          "Which nerve roots are at risk at which levels?",
+          "Is the bone good enough for this fixation? What is plan B if not?",
+          "Is there any variant on the scan that changes the entry point or trajectory?"
+        ] },
+        { name: "Positioning and monitoring", checks: [
+          "Head fixation and positioning: agreed with anaesthesia?",
+          "Neuromonitoring: planned, and who interprets it?",
+          "What blood pressure or other targets do you need from anaesthesia?"
+        ] },
+        { name: "Confirming and closing", checks: [
+          "How will screw position be confirmed?",
+          "What will you check before closing?"
+        ] },
+        { name: "Bailout", checks: [
+          "Uncontrolled bleeding: what is your first sequence?",
+          "A change on neuromonitoring: what do you do first?"
+        ] },
+        { name: "After the operation", checks: [
+          "What are the alarms in the first 24 hours, and who is watching?",
+          "What sends the patient back to theatre or the scanner?",
+          "Is the collar or mobilisation plan agreed with the ward?"
+        ] }
+      ],
+      readiness: [
+        "Implants and instruments for the planned levels, with spares and alternatives",
+        "Imaging available in theatre for confirmation",
+        "Blood available",
+        "HDU or ICU bed confirmed if needed",
+        "Neuromonitoring team confirmed",
+        "Anaesthetist briefed",
+        "Consent covers risks, alternatives and not operating"
+      ],
+      stages: [
+        { name: "Room and equipment", visual: "room",
+          roles: {
+            surgeon: ["Where will the bed and the team stand?"],
+            anaesthesia: ["Where do the machine, lines and drugs sit, and can you reach the airway?"],
+            nursing: ["Where is the instrument table, and can the scrub nurse reach the implants?"],
+            monitoring: ["Where do the monitoring equipment and its operator sit?"]
+          },
+          choose: ["Bed or table type", "Imaging position", "Microscope or loupes"],
+          wrong: "What could block the imaging view or the anaesthetist's access?" },
+        { name: "Anaesthesia and positioning", visual: "position",
+          roles: {
+            surgeon: ["Are the head fixation and neck position agreed?"],
+            anaesthesia: ["What is the airway plan, and can you still reach it once positioned?"],
+            nursing: ["Are pressure points padded and limbs positioned safely?"],
+            monitoring: ["Are baseline signals recorded before and after positioning?"]
+          },
+          choose: ["Head fixation", "Blood pressure or other targets"],
+          wrong: "What if signals change after positioning?" },
+        { name: "Prep and sterile field", visual: "drape",
+          roles: {
+            surgeon: ["How will the level be marked and checked?"],
+            anaesthesia: ["Is antibiotic timing agreed?"],
+            nursing: ["Are the prep area, drapes and imaging cover ready?"],
+            monitoring: ["Are electrodes and leads clear of the field?"]
+          },
+          choose: ["Skin marking method"],
+          wrong: "What could break the sterile field, and who calls it?" },
+        { name: "Exposure", visual: "layers",
+          roles: {
+            surgeon: ["Which layers and landmarks will you pass, and where is the limit of the exposure?"],
+            anaesthesia: ["What pressure target do you need during exposure?"],
+            nursing: ["Are haemostasis tools and suction ready?"],
+            monitoring: ["When do you want signal updates during exposure?"]
+          },
+          choose: ["Retractor type", "Haemostasis aids"],
+          wrong: "What if bleeding is heavier than expected?" },
+        { name: "Instrumentation", visual: "construct",
+          roles: {
+            surgeon: ["Do the entry points and trajectories match the implant plan?"],
+            anaesthesia: ["What do you need from me while screws are placed?"],
+            nursing: ["Do the opened sizes match the implant plan, with spares ready?"],
+            monitoring: ["What change in signals do you want called out immediately?"]
+          },
+          choose: ["Implant system", "Rod type or length"],
+          wrong: "What if a screw cannot be placed at a level?" },
+        { name: "Confirm and close", visual: "confirm",
+          roles: {
+            surgeon: ["How will each screw position be confirmed?"],
+            anaesthesia: ["What is the plan for emergence?"],
+            nursing: ["Are counts and the final check complete?"],
+            monitoring: ["How do the final signals compare with baseline?"]
+          },
+          choose: ["Drain or no drain"],
+          wrong: "What would stop you from closing?" },
+        { name: "Wake-up and recovery", visual: "recovery",
+          roles: {
+            surgeon: ["When is the first neurological check, and who does it?"],
+            anaesthesia: ["What is the extubation and wake-up plan?"],
+            nursing: ["Are the collar, mobilisation and observation plans agreed with the ward?"],
+            monitoring: ["Who reviews the final record?"]
+          },
+          choose: ["Where will the patient recover"],
+          wrong: "What are the first alarms, and who is called?" }
+      ]
+    };
+
+    /* ---------- Storage ---------- */
+    function loadCards() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CARDS_KEY) || "null");
+        if (Array.isArray(saved) && saved.length) return saved;
+      } catch (_) {}
+      return [clone(STARTER_CARD)];
+    }
+    function saveCards() {
+      try { localStorage.setItem(CARDS_KEY, JSON.stringify(cards)); }
+      catch (_) { setStatus("Could not save cards on this device."); }
+    }
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch (_) { return []; }
+    }
+    function storeHistory(items) {
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(items)); return true; } catch (_) { return false; }
+    }
+
+    /* ---------- State ---------- */
+    let cards = loadCards();
+    let session = newSession(cards[0].id);
+    let imageUrl = null;
+    let activeDictation = null;
+
+    function newSession(cardId) {
+      return { cardId, facts: {}, checks: {}, notes: {}, ready: {}, links: [], tidy: "", delays: {}, rows: [], stage: 0, role: "all", choices: {}, wrongNotes: {}, floor: {} };
+    }
+    function currentCard() {
+      return cards.find((c) => c.id === session.cardId) || cards[0];
+    }
+
+    /* ---------- Accessibility toggles ---------- */
+    $("btn-text").addEventListener("click", () => {
+      const on = document.body.classList.toggle("large-text");
+      $("btn-text").classList.toggle("active", on);
+      $("btn-text").setAttribute("aria-pressed", String(on));
+    });
+    $("btn-contrast").addEventListener("click", () => {
+      const on = document.body.classList.toggle("high-contrast");
+      $("btn-contrast").classList.toggle("active", on);
+      $("btn-contrast").setAttribute("aria-pressed", String(on));
+    });
+
+    /* ---------- Privacy reminder: a reminder, not a guarantee ---------- */
+    const looksPersonal = (t) => /\b\d{6,}\b|@|\+?\d[\d\s-]{8,}\d|\b(Mr|Mrs|Ms|Miss|Master)\.?\s+[A-Z]/.test(t);
+    const linkLooksPersonal = (u) => /@|[?&](name|patient|mrn|pid|id)=/i.test(u);
+
+    document.addEventListener("input", (event) => {
+      const t = event.target;
+      if (t.matches("input[type='text'], textarea") && t.id !== "sheet-out") {
+        $("pii-warn").hidden = !looksPersonal(t.value);
+      }
+    });
+
+    function sessionText() {
+      return [
+        ...Object.values(session.facts),
+        ...Object.values(session.notes),
+        ...Object.values(session.choices),
+        ...Object.values(session.wrongNotes),
+        ...session.rows.map((r) => [r.level, r.side, r.note].join(" ")),
+        session.tidy,
+        ...session.links.map((l) => l.title)
+      ].join(" ");
+    }
+    function debriefText() {
+      return ["d-differed", "d-missed", "d-add", "d-label"].map((id) => $(id).value).join(" ");
+    }
+    function sessionIsPersonal(extra = "") {
+      const bad = looksPersonal(sessionText() + " " + extra) || session.links.some((l) => linkLooksPersonal(l.url));
+      $("pii-warn").hidden = !bad;
+      return bad;
+    }
+
+    /* ---------- Dictation (text only, no audio kept) ---------- */
+    function dictationButton(targetId) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const button = h("button", { type: "button", class: "small", text: "Dictate", "aria-label": "Dictate into this box" });
+      if (!SpeechRec) { button.hidden = true; return button; }
+      let rec = null;
+      let on = false;
+
+      const stop = () => {
+        on = false;
+        if (rec) { try { rec.stop(); } catch (_) {} }
+        button.textContent = "Dictate";
+        button.classList.remove("recording");
+        if (activeDictation === stop) activeDictation = null;
+      };
+
+      button.addEventListener("click", () => {
+        if (on) { stop(); return; }
+        if (activeDictation) activeDictation();
+        const target = $(targetId);
+        rec = new SpeechRec();
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.lang = "en-GB";
+        rec.onresult = (event) => {
+          let text = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) text += event.results[i][0].transcript + " ";
+          }
+          if (text.trim()) {
+            target.value = (target.value.trim() ? target.value.trim() + " " : "") + text.trim();
+            target.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        };
+        rec.onend = () => { if (on) { try { rec.start(); } catch (_) {} } };
+        rec.onerror = (event) => {
+          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            stop();
+            setStatus("The microphone is blocked here. Allow it, or open this page from localhost or https.");
+          }
+        };
+        try {
+          rec.start();
+          on = true;
+          button.textContent = "Stop";
+          button.classList.add("recording");
+          activeDictation = stop;
+        } catch (_) {}
+      });
+
+      return button;
+    }
+
+    /* ---------- 1. Card ---------- */
+    function renderCardSelect() {
+      const select = $("card-select");
+      select.replaceChildren();
+      cards.forEach((c) => select.append(h("option", { value: c.id, text: c.name + (c.reviewed ? "" : " (draft)") })));
+      select.value = currentCard().id;
+    }
+
+    function renderBanner() {
+      const card = currentCard();
+      const banner = $("card-banner");
+      banner.replaceChildren();
+      banner.className = "banner" + (card.reviewed ? " reviewed" : "");
+      if (card.reviewed) {
+        banner.append(h("strong", { text: "Reviewed by " + card.reviewed + "." }), " Written by: " + (card.author || "not stated") + ".");
+      } else {
+        banner.append(h("strong", { text: "Draft card." }), " Not yet reviewed by a consultant. Written by: " + (card.author || "not stated") + ". The questions and pictures are prompts only, not advice.");
+      }
+    }
+
+    $("card-select").addEventListener("change", (e) => {
+      stopEverything();
+      session = newSession(e.target.value);
+      renderAll();
+    });
+
+    /* Card editor: one item per line */
+    function groupsToText(card) {
+      return card.groups.map((g) => ["# " + g.name, ...g.checks].join("\n")).join("\n");
+    }
+    function textToGroups(text) {
+      const groups = [];
+      let current = null;
+      text.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line) => {
+        if (line.startsWith("#")) {
+          current = { name: line.replace(/^#+\s*/, "") || "Checks", checks: [] };
+          groups.push(current);
+        } else {
+          if (!current) { current = { name: "Checks", checks: [] }; groups.push(current); }
+          current.checks.push(line);
+        }
+      });
+      return groups;
+    }
+    function stagesToText(stages) {
+      return (stages || []).map((s) => {
+        const out = ["## " + s.name];
+        if (s.visual) out.push("visual: " + s.visual);
+        ROLES.forEach(([r]) => ((s.roles && s.roles[r]) || []).forEach((t) => out.push(r + ": " + t)));
+        (s.choose || []).forEach((t) => out.push("choose: " + t));
+        if (s.wrong) out.push("wrong: " + s.wrong);
+        return out.join("\n");
+      }).join("\n\n");
+    }
+    function textToStages(text) {
+      const stages = [];
+      let current = null;
+      text.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line) => {
+        if (line.startsWith("##")) {
+          current = { name: line.replace(/^#+\s*/, "") || "Stage", visual: "", roles: { surgeon: [], anaesthesia: [], nursing: [], monitoring: [] }, choose: [], wrong: "" };
+          stages.push(current);
+          return;
+        }
+        if (!current) return;
+        const m = line.match(/^(visual|surgeon|anaesthesia|nursing|monitoring|choose|wrong)\s*:\s*(.*)$/i);
+        if (!m || !m[2].trim()) return;
+        const key = m[1].toLowerCase();
+        const val = m[2].trim();
+        if (key === "visual") current.visual = val.toLowerCase();
+        else if (key === "choose") current.choose.push(val);
+        else if (key === "wrong") current.wrong = val;
+        else current.roles[key].push(val);
+      });
+      return stages;
+    }
+    const lines = (text) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+
+    function openEditor() {
+      const card = currentCard();
+      $("ed-name").value = card.name;
+      $("ed-author").value = card.author || "";
+      $("ed-reviewed").value = card.reviewed || "";
+      $("ed-plan").checked = Boolean(card.plan);
+      $("ed-fields").value = (card.fields || []).join("\n");
+      $("ed-checks").value = groupsToText(card);
+      $("ed-ready").value = (card.readiness || []).join("\n");
+      $("ed-stages").value = stagesToText(card.stages);
+      $("editor").hidden = false;
+      $("ed-name").focus();
+    }
+    $("btn-edit").addEventListener("click", openEditor);
+
+    $("btn-new").addEventListener("click", () => {
+      const card = { id: "card-" + Date.now(), name: "New procedure card", draft: true, plan: false, author: "", reviewed: "", fields: [], groups: [{ name: "Plan", checks: [] }], readiness: [], stages: [] };
+      cards.push(card);
+      saveCards();
+      stopEverything();
+      session = newSession(card.id);
+      renderAll();
+      openEditor();
+    });
+
+    $("ed-cancel").addEventListener("click", () => { $("editor").hidden = true; });
+
+    $("ed-save").addEventListener("click", () => {
+      const text = ["ed-name", "ed-author", "ed-reviewed", "ed-fields", "ed-checks", "ed-ready", "ed-stages"].map((id) => $(id).value).join(" ");
+      if (looksPersonal(text)) { $("pii-warn").hidden = false; return; }
+      const card = currentCard();
+      card.name = $("ed-name").value.trim() || "Untitled card";
+      card.author = $("ed-author").value.trim();
+      card.reviewed = $("ed-reviewed").value.trim();
+      card.draft = !card.reviewed;
+      card.plan = $("ed-plan").checked;
+      card.fields = lines($("ed-fields").value);
+      card.groups = textToGroups($("ed-checks").value);
+      card.readiness = lines($("ed-ready").value);
+      card.stages = textToStages($("ed-stages").value);
+      saveCards();
+      $("editor").hidden = true;
+      session = newSession(card.id);
+      renderAll();
+      setStatus("Card saved on this device.");
+    });
+
+    let deleteCardArmed = 0;
+    $("ed-delete").addEventListener("click", () => {
+      const button = $("ed-delete");
+      if (cards.length < 2) { setStatus("Keep at least one card."); return; }
+      if (Date.now() - deleteCardArmed < 3000) {
+        cards = cards.filter((c) => c.id !== session.cardId);
+        saveCards();
+        deleteCardArmed = 0;
+        button.textContent = "Delete card";
+        $("editor").hidden = true;
+        session = newSession(cards[0].id);
+        renderAll();
+        return;
+      }
+      deleteCardArmed = Date.now();
+      button.textContent = "Tap again to delete";
+      setTimeout(() => { button.textContent = "Delete card"; }, 3000);
+    });
+
+    $("ed-reset").addEventListener("click", () => {
+      const index = cards.findIndex((c) => c.id === STARTER_CARD.id);
+      if (index >= 0) cards[index] = clone(STARTER_CARD); else cards.unshift(clone(STARTER_CARD));
+      saveCards();
+      session = newSession(STARTER_CARD.id);
+      $("editor").hidden = true;
+      renderAll();
+      setStatus("Starter card restored.");
+    });
+
+    /* ---------- 2. Case facts ---------- */
+    function renderFacts() {
+      const box = $("facts");
+      box.replaceChildren();
+      const card = currentCard();
+      if (!card.fields.length) box.append(h("p", { class: "hint", text: "This card has no case-fact fields yet. Use Edit this card to add some." }));
+      card.fields.forEach((label, i) => {
+        const id = "fact-" + i;
+        box.append(
+          h("label", { for: id, text: label }),
+          h("div", { class: "with-btn" },
+            h("input", { type: "text", id, value: session.facts[i] || "", oninput: (e) => { session.facts[i] = e.target.value; } }),
+            dictationButton(id))
+        );
+      });
+    }
+
+    $("img-ok").addEventListener("change", (e) => { $("img-file").disabled = !e.target.checked; });
+    $("img-file").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) { setStatus("Please choose an image file."); return; }
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      imageUrl = URL.createObjectURL(file);
+      $("img-preview").src = imageUrl;
+      $("img-wrap").hidden = false;
+    });
+    function removeImage() {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      imageUrl = null;
+      $("img-preview").removeAttribute("src");
+      $("img-wrap").hidden = true;
+      $("img-file").value = "";
+      $("img-file").disabled = true;
+      $("img-ok").checked = false;
+    }
+    $("img-remove").addEventListener("click", removeImage);
+
+    function renderLinks() {
+      const list = $("link-list");
+      list.replaceChildren();
+      session.links.forEach((link, index) => {
+        const a = h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer", text: link.title });
+        list.append(h("li", {}, a, h("button", {
+          type: "button", class: "small", text: "Remove", "aria-label": "Remove reference",
+          onclick: () => { session.links.splice(index, 1); renderLinks(); }
+        })));
+      });
+    }
+    $("add-link").addEventListener("click", () => {
+      const rawUrl = $("ref-url").value.trim();
+      if (!rawUrl) { $("ref-url").focus(); return; }
+      let parsed;
+      try { parsed = new URL(rawUrl); } catch (_) { setStatus("Enter a full link beginning with https://"); return; }
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") { setStatus("Only http and https links are allowed."); return; }
+      if (linkLooksPersonal(parsed.href)) { $("pii-warn").hidden = false; return; }
+      session.links.push({ title: $("ref-title").value.trim() || parsed.hostname, url: parsed.href });
+      $("ref-title").value = "";
+      $("ref-url").value = "";
+      renderLinks();
+    });
+
+    /* ---------- 3. Implant plan: planned and actual ---------- */
+    const PLAN_KEYS = [
+      ["level", "text", "Level or site"], ["side", "text", "Side"],
+      ["plen", "number", "Planned length"], ["pdia", "number", "Planned diameter"],
+      ["note", "text", "Trajectory note"],
+      ["alen", "number", "Actual length"], ["adia", "number", "Actual diameter"]
+    ];
+
+    function differsText(row) {
+      const pairs = [[row.plen, row.alen], [row.pdia, row.adia]].filter(([p, a]) => p !== "" && p != null && a !== "" && a != null);
+      if (!pairs.length) return "-";
+      return pairs.some(([p, a]) => Number(p) !== Number(a)) ? "Yes" : "No";
+    }
+
+    function renderPlan() {
+      const card = currentCard();
+      $("sec-plan").hidden = !card.plan;
+      const body = $("plan-body");
+      body.replaceChildren();
+      session.rows.forEach((row, rowIndex) => {
+        const tr = h("tr");
+        const differs = h("td", { class: "differs", text: differsText(row) });
+        PLAN_KEYS.forEach(([key, type, label]) => {
+          const input = h("input", {
+            type, value: row[key] || "", "aria-label": `${label}, row ${rowIndex + 1}`,
+            oninput: (e) => { row[key] = e.target.value; differs.textContent = differsText(row); }
+          });
+          if (type === "number") { input.setAttribute("min", "0"); input.setAttribute("step", "0.5"); input.setAttribute("inputmode", "decimal"); }
+          tr.append(h("td", {}, input));
+          if (key === "note") tr.append(h("td", { class: "hidden-spacer", style: "display:none" }));
+        });
+        tr.append(differs);
+        tr.append(h("td", {}, h("button", {
+          type: "button", class: "small", text: "Remove", "aria-label": `Remove row ${rowIndex + 1}`,
+          onclick: () => { session.rows.splice(rowIndex, 1); renderPlan(); }
+        })));
+        body.append(tr);
+      });
+      if (!session.rows.length) {
+        body.append(h("tr", {}, h("td", { colspan: "9", class: "hint", text: "No rows yet. Choose Add row." })));
+      }
+    }
+
+    $("plan-add").addEventListener("click", () => {
+      session.rows.push({ level: "", side: "", plen: "", pdia: "", note: "", alen: "", adia: "" });
+      renderPlan();
+      const inputs = $("plan-body").querySelectorAll("tr:last-child input");
+      if (inputs.length) inputs[0].focus();
+    });
+
+    function planLines() {
+      return session.rows
+        .filter((r) => [r.level, r.side, r.plen, r.pdia, r.note, r.alen, r.adia].some((v) => String(v || "").trim()))
+        .map((r) => {
+          let line = `- ${r.level || "?"} ${r.side || ""}: planned ${r.plen || "?"} x ${r.pdia || "?"} mm`;
+          if (r.note) line += ` (${r.note})`;
+          if (r.alen || r.adia) line += `; actual ${r.alen || "?"} x ${r.adia || "?"} mm`;
+          if (differsText(r) === "Yes") line += "; DIFFERS from plan";
+          return line;
+        });
+    }
+
+    /* ---------- 4. Checks ---------- */
+    function totalChecks() {
+      return currentCard().groups.reduce((sum, g) => sum + g.checks.length, 0);
+    }
+    function updateProgress() {
+      const total = totalChecks();
+      const values = Object.values(session.checks).filter(Boolean);
+      const needs = values.filter((v) => v === "check").length;
+      $("progress").textContent = total
+        ? `${values.length} of ${total} marked. ${needs} need${needs === 1 ? "s" : ""} checking.`
+        : "This card has no checks yet. Use Edit this card to add some.";
+    }
+
+    function renderChecks() {
+      const box = $("checks");
+      box.replaceChildren();
+      currentCard().groups.forEach((group, gi) => {
+        const wrap = h("div", { class: "q-group" }, h("h3", { text: group.name }));
+        group.checks.forEach((question, ci) => {
+          const key = gi + "-" + ci;
+          const seg = h("div", { class: "seg", role: "group", "aria-label": "Status: " + question });
+          const buttons = [];
+          STATUS.forEach(([value, label]) => {
+            const on = session.checks[key] === value;
+            const button = h("button", { type: "button", class: "status " + value + (on ? " on" : ""), "aria-pressed": String(on), text: label });
+            button.addEventListener("click", () => {
+              session.checks[key] = session.checks[key] === value ? "" : value;
+              buttons.forEach(([v, b]) => {
+                const active = session.checks[key] === v;
+                b.classList.toggle("on", active);
+                b.setAttribute("aria-pressed", String(active));
+              });
+              updateProgress();
+            });
+            buttons.push([value, button]);
+            seg.append(button);
+          });
+          wrap.append(h("div", { class: "check-row" },
+            h("p", { class: "q", text: question }),
+            seg,
+            h("input", {
+              type: "text", "aria-label": "Note for: " + question, placeholder: "Note (optional)",
+              value: session.notes[key] || "", oninput: (e) => { session.notes[key] = e.target.value; }
+            })
+          ));
+        });
+        box.append(wrap);
+      });
+      updateProgress();
+    }
+
+    function renderReadiness() {
+      const list = $("ready-list");
+      list.replaceChildren();
+      currentCard().readiness.forEach((text, i) => {
+        list.append(h("li", {}, h("label", { class: "check-line" },
+          h("input", { type: "checkbox", checked: Boolean(session.ready[i]), onchange: (e) => { session.ready[i] = e.target.checked; } }),
+          h("span", { text })
+        )));
+      });
+    }
+
+    /* ---------- 5. Walk-through: simple schematics, not anatomy ---------- */
+    const FLOOR_ITEMS = [
+      { id: "bed", label: "Operating bed", x: 230, y: 130, w: 150, h: 70 },
+      { id: "anaes", label: "Anaesthesia", x: 90, y: 130, w: 100, h: 50 },
+      { id: "scrub", label: "Instrument table", x: 420, y: 230, w: 120, h: 50 },
+      { id: "monitor", label: "Monitoring", x: 90, y: 230, w: 100, h: 50 },
+      { id: "imaging", label: "Imaging", x: 420, y: 60, w: 100, h: 50 },
+      { id: "light", label: "Microscope or light", x: 230, y: 40, w: 150, h: 40 }
+    ];
+
+    function toSvgPoint(svg, event) {
+      const pt = svg.createSVGPoint();
+      pt.x = event.clientX;
+      pt.y = event.clientY;
+      const matrix = svg.getScreenCTM();
+      return matrix ? pt.matrixTransform(matrix.inverse()) : { x: 0, y: 0 };
+    }
+
+    function floorPlan() {
+      const svg = S("svg", { viewBox: "0 0 600 340", role: "group", "aria-label": "Theatre floor plan. Drag items, or focus one and use the arrow keys." });
+      svg.append(S("rect", { x: 2, y: 2, width: 596, height: 336, rx: 8, style: "fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:6 4" }));
+      svg.append(S("text", { x: 300, y: 328, "text-anchor": "middle", "font-size": 12, style: "fill:currentColor" }, "Drag the items to match your room"));
+      FLOOR_ITEMS.forEach((item) => {
+        const pos = session.floor[item.id] || (session.floor[item.id] = { x: item.x, y: item.y });
+        const g = S("g", { tabindex: "0", role: "img", "aria-label": item.label + ". Use arrow keys to move.", style: "cursor:grab;touch-action:none" });
+        g.append(
+          S("rect", { x: 0, y: 0, width: item.w, height: item.h, rx: 6, style: "fill:var(--highlight);stroke:var(--accent);stroke-width:2" }),
+          S("text", { x: item.w / 2, y: item.h / 2, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 13, style: "fill:currentColor" }, item.label)
+        );
+        const place = () => g.setAttribute("transform", `translate(${pos.x} ${pos.y})`);
+        place();
+        let dragging = false;
+        let dx = 0;
+        let dy = 0;
+        g.addEventListener("pointerdown", (e) => {
+          g.setPointerCapture(e.pointerId);
+          const p = toSvgPoint(svg, e);
+          dx = p.x - pos.x;
+          dy = p.y - pos.y;
+          dragging = true;
+        });
+        g.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          const p = toSvgPoint(svg, e);
+          pos.x = clamp(p.x - dx, 4, 596 - item.w);
+          pos.y = clamp(p.y - dy, 4, 320 - item.h);
+          place();
+        });
+        g.addEventListener("pointerup", () => { dragging = false; });
+        g.addEventListener("keydown", (e) => {
+          const step = e.shiftKey ? 20 : 8;
+          const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+          if (!move) return;
+          e.preventDefault();
+          pos.x = clamp(pos.x + move[0], 4, 596 - item.w);
+          pos.y = clamp(pos.y + move[1], 4, 320 - item.h);
+          place();
+        });
+        svg.append(g);
+      });
+      return svg;
+    }
+
+    function labelAt(svg, x, y, text, anchor = "middle", size = 13) {
+      svg.append(S("text", { x, y, "text-anchor": anchor, "font-size": size, style: "fill:currentColor" }, text));
+    }
+    const LINE = "fill:none;stroke:currentColor;stroke-width:2";
+    const SOFT = "fill:var(--highlight);stroke:currentColor;stroke-width:2";
+
+    function visualPosition() {
+      const svg = S("svg", { viewBox: "0 0 600 230", role: "img", "aria-label": "Positioning schematic: table, head support, airway access and pressure points" });
+      svg.append(
+        S("rect", { x: 60, y: 160, width: 480, height: 26, rx: 6, style: SOFT }),
+        S("rect", { x: 150, y: 120, width: 330, height: 40, rx: 12, style: LINE }),
+        S("circle", { cx: 110, cy: 130, r: 30, style: LINE }),
+        S("path", { d: "M72 160 Q110 182 148 160", style: "fill:none;stroke:var(--accent);stroke-width:4" }),
+        S("line", { x1: 110, y1: 70, x2: 110, y2: 98, style: LINE }),
+        S("line", { x1: 300, y1: 70, x2: 300, y2: 118, style: LINE }),
+        S("line", { x1: 440, y1: 70, x2: 440, y2: 118, style: LINE })
+      );
+      labelAt(svg, 110, 60, "Airway access");
+      labelAt(svg, 300, 60, "Neck and head position");
+      labelAt(svg, 440, 60, "Pressure points");
+      labelAt(svg, 110, 208, "Head support", "middle", 12);
+      return svg;
+    }
+
+    function visualDrape() {
+      const svg = S("svg", { viewBox: "0 0 600 260", role: "img", "aria-label": "Sterile field schematic: sterile field, prep area and incision site" });
+      svg.append(
+        S("rect", { x: 40, y: 20, width: 520, height: 220, rx: 14, style: "fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:8 5" }),
+        S("rect", { x: 140, y: 60, width: 320, height: 140, rx: 12, style: SOFT }),
+        S("rect", { x: 250, y: 105, width: 100, height: 50, rx: 8, style: "fill:var(--bg);stroke:var(--accent);stroke-width:3" })
+      );
+      labelAt(svg, 300, 42, "Sterile field: who calls a break?");
+      labelAt(svg, 300, 82, "Prep area and drapes");
+      labelAt(svg, 300, 134, "Incision site");
+      labelAt(svg, 300, 222, "Imaging cover, leads and lines stay clear", "middle", 12);
+      return svg;
+    }
+
+    function visualLayers() {
+      const svg = S("svg", { viewBox: "0 0 600 260", role: "img", "aria-label": "Layers schematic: skin, fat, fascia, muscle layers and bone, with a path through them" });
+      const layers = ["Skin", "Fat", "Fascia", "Muscle layers", "Bone"];
+      layers.forEach((name, i) => {
+        svg.append(S("rect", { x: 120, y: 20 + i * 44, width: 360, height: 44, style: i === 4 ? "fill:var(--highlight);stroke:currentColor;stroke-width:2" : LINE }));
+        labelAt(svg, 140, 47 + i * 44, name, "start", 14);
+      });
+      svg.append(S("line", { x1: 400, y1: 10, x2: 400, y2: 232, style: "fill:none;stroke:var(--accent);stroke-width:4" }));
+      svg.append(S("path", { d: "M392 214 L400 232 L408 214", style: "fill:none;stroke:var(--accent);stroke-width:4" }));
+      labelAt(svg, 500, 120, "Path", "start", 14);
+      labelAt(svg, 500, 140, "and limit", "start", 12);
+      labelAt(svg, 300, 252, "Generic layers. Replace with your consultant's own", "middle", 11);
+      return svg;
+    }
+
+    function visualConstruct() {
+      const svg = S("svg", { viewBox: "0 0 600 320", role: "img", "aria-label": "Implant plan schematic built from the implant plan table" });
+      const order = [];
+      session.rows.forEach((r) => { const name = (r.level || "").trim(); if (name && !order.includes(name)) order.push(name); });
+      const levels = order.slice(0, 8);
+      if (!levels.length) {
+        labelAt(svg, 300, 150, "Add rows to the implant plan (step 3) to see the plan drawn here.", "middle", 15);
+        return svg;
+      }
+      const top = 20;
+      const gap = Math.min(70, 280 / levels.length);
+      const sideOf = (r) => { const s = (r.side || "").trim().toLowerCase(); return s.startsWith("l") ? "L" : s.startsWith("r") ? "R" : ""; };
+      svg.append(
+        S("line", { x1: 180, y1: top, x2: 180, y2: top + gap * levels.length, style: "fill:none;stroke:currentColor;stroke-width:3" }),
+        S("line", { x1: 420, y1: top, x2: 420, y2: top + gap * levels.length, style: "fill:none;stroke:currentColor;stroke-width:3" })
+      );
+      labelAt(svg, 180, 12, "Left", "middle", 12);
+      labelAt(svg, 420, 12, "Right", "middle", 12);
+      levels.forEach((name, i) => {
+        const y = top + gap * i + gap / 2;
+        svg.append(S("rect", { x: 250, y: y - 16, width: 100, height: 32, rx: 8, style: SOFT }));
+        labelAt(svg, 300, y + 5, name, "middle", 14);
+        session.rows.filter((r) => (r.level || "").trim() === name).forEach((r) => {
+          const side = sideOf(r);
+          if (!side) return;
+          const cx = side === "L" ? 180 : 420;
+          const differs = differsText(r);
+          const colour = differs === "Yes" ? "var(--danger)" : differs === "No" ? "var(--ok)" : "var(--accent)";
+          svg.append(S("circle", { cx, cy: y, r: 13, style: `fill:var(--bg);stroke:${colour};stroke-width:4` }));
+          const size = [r.plen, r.pdia].filter(Boolean).join(" x ");
+          if (size) labelAt(svg, side === "L" ? cx - 22 : cx + 22, y + 4, size, side === "L" ? "end" : "start", 11);
+        });
+      });
+      labelAt(svg, 300, 312, "Blue: planned. Green: actual matches. Red: actual differs.", "middle", 11);
+      return svg;
+    }
+
+    function visualConfirm() {
+      const svg = S("svg", { viewBox: "0 0 600 200", role: "img", "aria-label": "Confirm and close schematic: position confirmed, counts correct, signals compared with baseline" });
+      ["Position confirmed", "Counts correct", "Signals vs baseline"].forEach((text, i) => {
+        const cx = 100 + i * 200;
+        svg.append(
+          S("circle", { cx, cy: 80, r: 42, style: "fill:var(--highlight);stroke:var(--ok);stroke-width:4" }),
+          S("path", { d: `M${cx - 18} 82 L${cx - 4} 96 L${cx + 20} 66`, style: "fill:none;stroke:var(--ok);stroke-width:6" })
+        );
+        labelAt(svg, cx, 154, text, "middle", 14);
+      });
+      return svg;
+    }
+
+    function visualRecovery() {
+      const svg = S("svg", { viewBox: "0 0 600 140", role: "img", "aria-label": "Recovery flow: wake-up, first neurological check, recovery area, destination" });
+      ["Wake-up", "First neuro check", "Recovery", "Ward, HDU or ICU"].forEach((text, i) => {
+        const x = 10 + i * 150;
+        svg.append(S("rect", { x, y: 40, width: 125, height: 60, rx: 10, style: SOFT }));
+        labelAt(svg, x + 62, 76, text, "middle", 12);
+        if (i < 3) svg.append(S("path", { d: `M${x + 128} 70 L${x + 146} 70 M${x + 140} 63 L${x + 147} 70 L${x + 140} 77`, style: "fill:none;stroke:var(--accent);stroke-width:3" }));
+      });
+      return svg;
+    }
+
+    function visualFor(stage) {
+      switch (stage.visual) {
+        case "room": return floorPlan();
+        case "position": return visualPosition();
+        case "drape": return visualDrape();
+        case "layers": return visualLayers();
+        case "construct": return visualConstruct();
+        case "confirm": return visualConfirm();
+        case "recovery": return visualRecovery();
+        default: return null;
+      }
+    }
+
+    function renderRoleChips() {
+      const box = $("role-chips");
+      box.replaceChildren();
+      [["all", "Everyone"], ...ROLES].forEach(([value, label]) => {
+        box.append(h("button", {
+          type: "button", class: "small" + (session.role === value ? " active" : ""),
+          "aria-pressed": String(session.role === value), text: label,
+          onclick: () => { session.role = value; renderRoleChips(); renderWalk(); }
+        }));
+      });
+    }
+
+    function stageSpeech(stage) {
+      const parts = [stage.name + "."];
+      ROLES.forEach(([role, label]) => {
+        if (session.role !== "all" && session.role !== role) return;
+        ((stage.roles && stage.roles[role]) || []).forEach((t) => parts.push(label + ": " + t));
+      });
+      (stage.choose || []).forEach((t) => parts.push("Decide: " + t + "."));
+      if (stage.wrong) parts.push("What could go wrong? " + stage.wrong);
+      return parts.join(" ");
+    }
+
+    function renderWalk() {
+      const box = $("walk");
+      box.replaceChildren();
+      const stages = currentCard().stages || [];
+      if (!stages.length) {
+        box.append(h("p", { class: "hint", text: "This card has no walk-through stages yet. Use Edit this card to add some." }));
+        return;
+      }
+      if (session.stage >= stages.length) session.stage = 0;
+      const i = session.stage;
+      const stage = stages[i];
+
+      const dots = h("div", { class: "chips", role: "group", "aria-label": "Stages" });
+      stages.forEach((s, k) => dots.append(h("button", {
+        type: "button", class: "small" + (k === i ? " active" : ""), "aria-pressed": String(k === i),
+        "aria-label": `Stage ${k + 1}: ${s.name}`, text: String(k + 1),
+        onclick: () => { session.stage = k; renderWalk(); }
+      })));
+      box.append(dots, h("h3", { text: `Stage ${i + 1} of ${stages.length}: ${stage.name}` }));
+
+      const visual = visualFor(stage);
+      if (visual) box.append(h("div", { class: "visual" }, visual));
+
+      const roleBox = h("div", { class: "roles" });
+      ROLES.filter(([role]) => session.role === "all" || session.role === role).forEach(([role, label]) => {
+        const items = (stage.roles && stage.roles[role]) || [];
+        if (!items.length) return;
+        roleBox.append(h("div", { class: "role-card" }, h("strong", { text: label }), h("ul", {}, items.map((t) => h("li", { text: t })))));
+      });
+      box.append(roleBox);
+
+      if ((stage.choose || []).length) {
+        box.append(h("h3", { text: "Decide here" }));
+        stage.choose.forEach((label, j) => {
+          const id = `choice-${i}-${j}`;
+          box.append(
+            h("label", { for: id, text: label }),
+            h("div", { class: "with-btn" },
+              h("input", { type: "text", id, placeholder: "Your choice", value: session.choices[`${i}-${j}`] || "", oninput: (e) => { session.choices[`${i}-${j}`] = e.target.value; } }),
+              dictationButton(id))
+          );
+        });
+      }
+
+      if (stage.wrong) {
+        const id = `wrong-${i}`;
+        box.append(h("div", { class: "wrong" },
+          h("strong", { text: "What could go wrong here?" }),
+          h("p", { text: stage.wrong }),
+          h("label", { for: id, text: "Our answer" }),
+          h("div", { class: "with-btn" },
+            h("input", { type: "text", id, value: session.wrongNotes[i] || "", oninput: (e) => { session.wrongNotes[i] = e.target.value; } }),
+            dictationButton(id))
+        ));
+      }
+
+      box.append(h("div", { class: "controls" },
+        h("button", { type: "button", text: "Previous", disabled: i === 0 ? true : null, onclick: () => { session.stage = i - 1; renderWalk(); } }),
+        h("button", { type: "button", class: "primary", text: i === stages.length - 1 ? "Finished" : "Next stage", onclick: () => {
+          if (i < stages.length - 1) { session.stage = i + 1; renderWalk(); window.scrollTo({ top: $("sec-walk").offsetTop - 10 }); }
+          else setStatus("Walk-through finished. Build the sheets in step 6.");
+        } }),
+        h("button", { type: "button", text: "Read this stage aloud", onclick: () => {
+          if (!("speechSynthesis" in window)) { setStatus("Speech is not supported in this browser."); return; }
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(stageSpeech(stage)));
+        } }),
+        h("button", { type: "button", text: "Stop speech", onclick: () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } })
+      ));
+    }
+
+    /* ---------- 6. Sheets ---------- */
+    function buildSheetText(role = "team") {
+      const card = currentCard();
+      const roleLabel = (ROLES.find(([r]) => r === role) || [null, "Whole team"])[1];
+      const out = ["PRE-OP HUDDLE (de-identified)", "Procedure: " + card.name, "Sheet for: " + roleLabel];
+      out.push(card.reviewed ? "Card reviewed by: " + card.reviewed : "Card status: DRAFT, not yet reviewed by a consultant");
+
+      const facts = card.fields.map((label, i) => (session.facts[i] || "").trim() ? `- ${label}: ${session.facts[i].trim()}` : "").filter(Boolean);
+      if (facts.length) out.push("", "CASE FACTS", ...facts);
+
+      if (session.tidy.trim()) out.push("", "TIDIED SUMMARY (local assistant, reviewed by the clinician)", session.tidy.trim());
+
+      const plan = card.plan ? planLines() : [];
+      if (plan.length) out.push("", "IMPLANT PLAN (copied from the surgeon's own viewer)", ...plan);
+
+      if (role !== "team") {
+        out.push("", "YOUR PART, STAGE BY STAGE");
+        (card.stages || []).forEach((stage, i) => {
+          const items = (stage.roles && stage.roles[role]) || [];
+          if (items.length) out.push(`${i + 1}. ${stage.name}`, ...items.map((t) => "   - " + t));
+        });
+      }
+
+      const decisions = [];
+      (card.stages || []).forEach((stage, i) => (stage.choose || []).forEach((label, j) => {
+        const value = (session.choices[`${i}-${j}`] || "").trim();
+        if (value) decisions.push(`- ${label}: ${value}`);
+      }));
+      if (decisions.length) out.push("", "DECISIONS RECORDED IN THE WALK-THROUGH", ...decisions);
+
+      const answers = [];
+      (card.stages || []).forEach((stage, i) => {
+        const value = (session.wrongNotes[i] || "").trim();
+        if (value && stage.wrong) answers.push(`- ${stage.name}: ${stage.wrong} Answer: ${value}`);
+      });
+      if (answers.length) out.push("", "WHAT COULD GO WRONG, AND OUR ANSWER", ...answers);
+
+      const buckets = { check: [], settled: [], na: 0, none: 0 };
+      card.groups.forEach((group, gi) => {
+        group.checks.forEach((question, ci) => {
+          const key = gi + "-" + ci;
+          const state = session.checks[key];
+          const note = (session.notes[key] || "").trim();
+          const line = `- [${group.name}] ${question}${note ? " Note: " + note : ""}`;
+          if (state === "check") buckets.check.push(line);
+          else if (state === "settled") buckets.settled.push(line);
+          else if (state === "na") buckets.na++;
+          else buckets.none++;
+        });
+      });
+
+      out.push("", "NEEDS CHECKING BEFORE KNIFE TO SKIN", ...(buckets.check.length ? buckets.check : ["- Nothing marked"]));
+      out.push("", "SETTLED", ...(buckets.settled.length ? buckets.settled : ["- Nothing marked"]));
+      out.push("", `Not applicable: ${buckets.na}. Not yet marked: ${buckets.none}.`);
+
+      const missing = card.readiness.filter((_, i) => !session.ready[i]);
+      out.push("", "READINESS NOT YET CONFIRMED", ...(missing.length ? missing.map((m) => "- " + m) : ["- Everything confirmed"]));
+
+      if (session.links.length) out.push("", "REFERENCES", ...session.links.map((l) => "- " + l.title));
+
+      out.push("", "Questions and team decisions only. No diagnosis, navigation or treatment advice.");
+      return out.join("\n");
+    }
+
+    $("build-sheet").addEventListener("click", () => {
+      if (sessionIsPersonal()) { $("sheet-out").value = ""; return; }
+      $("sheet-out").value = buildSheetText($("sheet-role").value);
+      setStatus("Sheet built. Check it before you share it.");
+    });
+
+    $("copy-sheet").addEventListener("click", async () => {
+      const text = $("sheet-out").value;
+      if (!text.trim()) { setStatus("Build the sheet first."); return; }
+      try { await navigator.clipboard.writeText(text); setStatus("Copied."); }
+      catch (_) { $("sheet-out").select(); setStatus("Copy is not available here. The text is selected: copy it by hand."); }
+    });
+
+    $("print-sheet").addEventListener("click", () => {
+      const text = $("sheet-out").value;
+      if (!text.trim()) { setStatus("Build the sheet first."); return; }
+      $("print-area").textContent = text;
+      window.print();
+    });
+
+    $("speak-sheet").addEventListener("click", () => {
+      const text = $("sheet-out").value.trim();
+      if (!("speechSynthesis" in window)) { setStatus("Speech is not supported in this browser."); return; }
+      if (!text) { setStatus("Build the sheet first."); return; }
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    });
+    $("stop-sheet").addEventListener("click", () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); });
+
+    /* Optional local assistant: localhost only, rewrite-only, advice-like answers discarded */
+    const AI_INSTRUCTION = "Rewrite the following de-identified case facts as a short, neutral summary. Use only the information given. Do not add anything. Do not give advice, a diagnosis or a recommendation.";
+    const ADVICE_WORDS = /\b(recommend\w*|you should|advis\w+|diagnos\w*|prescrib\w*)\b/i;
+
+    $("ai-run").addEventListener("click", async () => {
+      const status = $("ai-status");
+      let url;
+      try { url = new URL($("ai-url").value.trim()); }
+      catch (_) { status.textContent = "Enter a full address, for example http://localhost:8000/generate."; return; }
+      if (!["http:", "https:"].includes(url.protocol) || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+        status.textContent = "Only an address on this device (localhost) is allowed, so case text never leaves it.";
+        return;
+      }
+      const card = currentCard();
+      const facts = card.fields.map((label, i) => (session.facts[i] || "").trim() ? `${label}: ${session.facts[i].trim()}` : "").filter(Boolean).join("\n");
+      if (!facts) { status.textContent = "Fill in some case facts first."; return; }
+      if (sessionIsPersonal()) { status.textContent = "Remove anything that identifies a patient first."; return; }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      status.textContent = "Asking the local model…";
+      try {
+        const response = await fetch(url.href, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: AI_INSTRUCTION + "\n\n" + facts }),
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error("bad status");
+        const raw = await response.text();
+        let text = raw;
+        try { const data = JSON.parse(raw); text = data.text || data.response || data.output || raw; } catch (_) {}
+        if (ADVICE_WORDS.test(text)) {
+          $("ai-out").value = "";
+          status.textContent = "The answer contained advice-like wording, so it was discarded. Nothing was added.";
+        } else {
+          $("ai-out").value = String(text).trim();
+          status.textContent = "Review and edit the summary. Then choose Use in sheet.";
+        }
+      } catch (_) {
+        status.textContent = "Could not reach the local model, or it did not answer in time. The page works without it.";
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+
+    $("ai-use").addEventListener("click", () => {
+      const text = $("ai-out").value.trim();
+      if (looksPersonal(text)) { $("pii-warn").hidden = false; return; }
+      session.tidy = text;
+      $("ai-status").textContent = text ? "Added to the next sheet you build." : "Nothing to add.";
+    });
+
+    /* ---------- 7. After the case ---------- */
+    function renderDelayTags() {
+      const box = $("delay-tags");
+      box.replaceChildren();
+      DELAY_TAGS.forEach((tag, i) => {
+        box.append(h("label", { class: "check-line", style: "margin:0" },
+          h("input", { type: "checkbox", checked: Boolean(session.delays[i]), onchange: (e) => { session.delays[i] = e.target.checked; } }),
+          h("span", { text: tag })
+        ));
+      });
+    }
+
+    $("dict-differed").append(dictationButton("d-differed"));
+    $("dict-missed").append(dictationButton("d-missed"));
+    $("dict-add").append(dictationButton("d-add"));
+
+    $("d-add-btn").addEventListener("click", () => {
+      const text = $("d-add").value.trim();
+      if (!text) { $("d-add").focus(); return; }
+      if (looksPersonal(text)) { $("pii-warn").hidden = false; return; }
+      const card = currentCard();
+      let group = card.groups.find((g) => g.name === "Added after debrief");
+      if (!group) { group = { name: "Added after debrief", checks: [] }; card.groups.push(group); }
+      group.checks.push(text);
+      saveCards();
+      $("d-add").value = "";
+      renderChecks();
+      setStatus("Added to the card. It will appear in Checks next time.");
+    });
+
+    function historySummary(items) {
+      if (!items.length) return "";
+      const withDelay = items.filter((i) => i.delays && i.delays.length);
+      const counts = {};
+      withDelay.forEach((i) => i.delays.forEach((d) => { counts[d] = (counts[d] || 0) + 1; }));
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+      const times = items.map((i) => Number(i.minutes)).filter((n) => n > 0);
+      const average = times.length ? Math.round(times.reduce((s, n) => s + n, 0) / times.length) : null;
+      let text = `${items.length} case${items.length === 1 ? "" : "s"} recorded. Delays noted in ${withDelay.length}.`;
+      if (top) text += ` Most common: ${top[0]} (${top[1]}).`;
+      if (average) text += ` Average of the times you entered: ${average} minutes.`;
+      return text + " Small numbers only show a pattern to think about.";
+    }
+
+    function renderHistory() {
+      const list = $("history-list");
+      list.replaceChildren();
+      const items = loadHistory();
+      $("hist-summary").textContent = historySummary(items);
+      if (!items.length) { list.append(h("p", { class: "hint", text: "Nothing saved yet." })); return; }
+      items.slice().reverse().forEach((item) => {
+        const meta = [item.month, item.card, item.outcome, item.minutes ? item.minutes + " min" : "", item.delays && item.delays.length ? "Delays: " + item.delays.join(", ") : ""].filter(Boolean).join(" | ");
+        list.append(h("div", { class: "hist-item" },
+          h("strong", { text: item.label }),
+          h("p", { class: "hint", text: meta }),
+          h("details", {}, h("summary", { text: "Show details" }), h("pre", { text: item.details })),
+          h("button", {
+            type: "button", class: "small", text: "Delete",
+            onclick: () => { storeHistory(loadHistory().filter((x) => x.id !== item.id)); renderHistory(); }
+          })
+        ));
+      });
+    }
+
+    $("save-history").addEventListener("click", () => {
+      const label = $("d-label").value.trim();
+      if (!label) { setStatus("Add a short label first."); $("d-label").focus(); return; }
+      if (sessionIsPersonal(debriefText())) return;
+      const card = currentCard();
+      const delays = DELAY_TAGS.filter((_, i) => session.delays[i]);
+      const details = [
+        buildSheetText("team"),
+        "",
+        "AFTER THE CASE",
+        "Differed from plan: " + ($("d-differed").value.trim() || "-"),
+        "Nearly missed: " + ($("d-missed").value.trim() || "-")
+      ].join("\n");
+      const items = loadHistory();
+      items.push({
+        id: Date.now(),
+        month: new Date().toLocaleString("en-GB", { month: "short", year: "numeric" }),
+        label,
+        card: card.name,
+        outcome: $("d-outcome").value,
+        minutes: $("d-minutes").value,
+        delays,
+        details
+      });
+      if (storeHistory(items)) {
+        setStatus("Added to history.");
+        $("d-label").value = "";
+        renderHistory();
+      } else {
+        setStatus("Could not save on this device.");
+      }
+    });
+
+    let deleteHistoryArmed = 0;
+    $("delete-history").addEventListener("click", () => {
+      const button = $("delete-history");
+      if (Date.now() - deleteHistoryArmed < 3000) {
+        storeHistory([]);
+        deleteHistoryArmed = 0;
+        button.textContent = "Delete all history";
+        renderHistory();
+        return;
+      }
+      deleteHistoryArmed = Date.now();
+      button.textContent = "Tap again to delete all history";
+      setTimeout(() => { button.textContent = "Delete all history"; }, 3000);
+    });
+
+    /* ---------- Clear session (history and cards are kept) ---------- */
+    function stopEverything() {
+      if (activeDictation) activeDictation();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function clearSession() {
+      stopEverything();
+      removeImage();
+      session = newSession(currentCard().id);
+      ["sheet-out", "ai-out", "d-differed", "d-missed", "d-add", "d-minutes", "d-label", "ref-title", "ref-url"].forEach((id) => { $(id).value = ""; });
+      $("d-outcome").value = "";
+      $("sheet-role").value = "team";
+      $("ai-status").textContent = "";
+      $("pii-warn").hidden = true;
+      $("editor").hidden = true;
+      renderAll();
+      setStatus("Session cleared. History and cards were kept.");
+    }
+    $("btn-clear").addEventListener("click", clearSession);
+    $("clear-2").addEventListener("click", clearSession);
+
+    /* ---------- Start ---------- */
+    function renderAll() {
+      renderCardSelect();
+      renderBanner();
+      renderFacts();
+      renderLinks();
+      renderPlan();
+      renderChecks();
+      renderReadiness();
+      renderRoleChips();
+      renderWalk();
+      renderDelayTags();
+      renderHistory();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

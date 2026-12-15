@@ -1,0 +1,38 @@
+<svg class="light" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 667.5 492" width="667.5" height="492" id="m953188__root" data-diagram-type="ascii">
+  <style data-mercat-style="universal">.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-node .m-shape{fill:var(--m-node-fill);stroke:var(--m-node-stroke);stroke-width:1.5px}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .m-note .m-shape{fill:var(--m-note-fill);stroke:var(--m-note-stroke);stroke-width:1px}.mercat .m-note .m-label{fill:var(--m-note-text)}.mercat .t-heading{font-size:14px;font-weight:600}.mercat .t-label{font-size:13px;font-weight:500}</style>
+  <style data-mercat-style="theme-light">#m953188__root{--m-text:#1f1f1f;--m-line:#545454;--m-node-fill:#f8f9fa;--m-node-stroke:#747775;--m-note-fill:#fef9e7;--m-note-stroke:#f39c12;--m-note-text:#1f1f1f}</style>
+  <style data-mercat-style="theme-dark">#m953188__root.dark{--m-text:#e3e3e3;--m-line:#bfbfbf;--m-node-fill:#2d2e30;--m-node-stroke:#8e918f;--m-note-fill:#69550d;--m-note-stroke:#f39c12;--m-note-text:#e3e3e3}</style>
+  <style data-mercat-style="type">#m953188__root .outer-box{fill:var(--m-text);stroke:var(--m-node-stroke);stroke-width:1.75px;fill-opacity:0.06}#m953188__root .header-text{fill:var(--m-text);font-size:14px;font-weight:600;white-space:pre}#m953188__root .arrow-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}#m953188__root .annotation-text{fill:var(--m-text);font-size:12px;font-weight:500;white-space:pre}</style>
+  <style data-mercat-style="diagram">#m953188__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style>
+  <g class="mercat mercat-ascii">
+    <defs>
+      <marker id="m953188__mk-arrow" refX="9.45" refY="3.4" markerWidth="10.8" markerHeight="6.8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M 0 0 L 10.8 3.4 L 0 6.8 Z" class="m-marker" fill="var(--m-line)" stroke="none"/>
+      </marker>
+    </defs>
+    <g class="m-node shape outer cluster" id="m953188__node__n0" data-role="step">
+      <rect x="15" y="15" width="637.5" height="154" class="m-shape outer-box"/>
+      <text x="329.5" y="48" class="m-label t-heading header-text" text-anchor="middle">YOUR FRONTEND (index.html — Browser UI)</text>
+      <text x="329.5" y="70" class="m-label t-heading header-text" text-anchor="middle">• Specialty Selector (Neurosurgery / Urology / Pediatrics)</text>
+      <text x="329.5" y="92" class="m-label t-heading header-text" text-anchor="middle">• De-identified Case Notes + Surgeon Voice Memo</text>
+      <text x="329.5" y="114" class="m-label t-heading header-text" text-anchor="middle">• Pre-op Imaging Viewer (Sagittal / Axial / Coronal / 3D Recon)</text>
+      <text x="329.5" y="136" class="m-label t-heading header-text" text-anchor="middle">• Reference Protocols &amp; Approach Guidelines</text>
+    </g>
+    <g class="m-node shape outer cluster" id="m953188__node__n1" data-role="step">
+      <rect x="15" y="213" width="637.5" height="264" class="m-shape outer-box"/>
+      <text x="329.5" y="279" class="m-label t-heading header-text" text-anchor="middle">INTEL EDUCATION AI SUITE BACKEND (Local Workstation / AI PC)</text>
+      <text x="329.5" y="301" class="m-label t-heading header-text" text-anchor="middle">1. audio-analyzer (OpenVINO Whisper on CPU)</text>
+      <text x="329.5" y="323" class="m-label t-heading header-text" text-anchor="middle">└─► Replaces browser SpeechRecognition with offline medical ASR</text>
+      <text x="329.5" y="345" class="m-label t-heading header-text" text-anchor="middle">2. rag-service (ChromaDB + multilingual-e5-small embeddings)</text>
+      <text x="329.5" y="367" class="m-label t-heading header-text" text-anchor="middle">└─► Indexes uploaded surgical protocols, anatomical atlases, &amp; SOPs</text>
+      <text x="329.5" y="389" class="m-label t-heading header-text" text-anchor="middle">3. LLM / VLM Engine (OpenVINO GenAI — Qwen3-VL-8B / Llama INT4 on iGPU)</text>
+      <text x="329.5" y="411" class="m-label t-heading header-text" text-anchor="middle">└─► Cross-checks surgical corridor, trajectory, &amp; anatomical risks</text>
+    </g>
+    <g class="m-edge" id="m953188__edge__n0__n1__0" data-role="connector">
+      <line x1="291.25" y1="169" x2="291.25" y2="211.65" class="m-path arrow-line" marker-end="url(#m953188__mk-arrow)"/>
+    </g>
+    <g class="m-node m-note" id="m953188__note__a0" data-role="annotation">
+      <text x="312.5" y="180" class="m-label t-label annotation-text" text-anchor="start">Local HTTP / REST (localhost:7860)</text>
+    </g>
+  </g>
+</svg>
