@@ -1,29 +1,77 @@
 # Neuro-Sparring Command HUD
-**Privacy-First Multi-Agent Pre-Op Rehearsal & OR Efficiency System on Fly.io Sprites**
 
-> Built for **Fly.io Hack-mas (Dec 26–31, 2026)** on top of an earlier static surgical huddle wireframe (`pre-op-huddle-builder.html`), adding a deterministic multi-agent FastAPI backend, zero-leak Sprites Connectors, an interactive SVG OR Floor Planner, and multimodal PII guardrails.
+**A pre-op rehearsal and OR preparation agent for neurosurgical teams, running on Fly.io Sprites**
 
-### Clinical Problem
-Neurosurgical teams routinely lose **20–30 minutes** to operating room "Equipment Tetris" (microscope booms blocking infrared neuronavigation line-of-sight) and silent crisis assumptions.
+> Built for **Fly.io Hack-mas (Dec 26, 2026 to Jan 1, 2027)**, starting from an earlier static surgical huddle wireframe (`pre-op-huddle-builder.html`). The hackathon work adds a FastAPI backend, Sprites Connectors, the case-prep agent, an OR floor planner and PII screening.
 
-### Multi-Agent Architecture & Compute Efficiency
-* **Scale-to-Zero Sprite Runtime:** Runs inside a hardware-isolated **Fly.io Sprite** (`https://sprites.app`) that **automatically sleeps at zero compute cost when idle** and wakes instantaneously on request.
-* **Multimodal PII Firewall (Text, Images & Audio):**
-  * **Text:** Client + server regex scrubbing blocks names, MRNs, dates, phone numbers, and emails.
-  * **Images (Vision + Pillow EXIF Guard):** Scans pixels via **Gemini Vision** to **reject images containing burned-in patient names, MRNs, dates, financial/document identifiers, or human faces**, while **Pillow EXIF Guard** strips hidden GPS/device metadata from clean scans.
-  * **Audio:** Ephemeral in-memory transcription via **Deepgram `nova-3-medical`**—zero raw voice files stored on disk.
-* **Deterministic Orchestrator Router:**
-  1. **OR Geometry Agent (Pure Python Math):** Detects infrared neuronavigation line-of-sight blockages and sterile-field encroachment across draggable OR equipment (Operating Bed with arm boards, 2 surgical boom lights, curved C-Arm, Microscope, Optical Nav Tower, and up to 2 Surgeons).
-  2. **Non-Directive Surgical Sounding Board (Gemini Connector):** Surfaces historical delay patterns and trade-offs in 3 concise bullets—leaving 100% of clinical decisions to the surgeon—and generates printable **Case-Specific Department Playbooks** (Surgeon, Anaesthesia, Nursing, Neuromonitoring, Radiology, Neuro-ICU).
-  3. **Vault & Dictation Agent (WorkOS, Box & Deepgram Connectors):** Authenticates surgeons via **WorkOS AuthKit** and manages up to **10 private case slots** per surgeon in **Box**.
+**Live app:** https://http--neuro-sparring--default--mfon.sprites.app/huddle
 
-### Multi-Tenant Data Governance (Surgeon, Hospital & Platform)
-Rather than trapping clinical data in personal consumer accounts, the architecture supports **three clean governance tiers** out of the box:
-* **Hospital / Department Vault (Recommended Production Model):** An organization-owned **Box** account holds institutional oversight and continuity when staff rotate, while **WorkOS + FastAPI RBAC** partitions access into isolated surgeon folders (`Hospital-Vault / Surgeon_<id> / Case_01..10`).
-* **Individual Surgeon Partition:** Surgeons log in once via WorkOS without managing separate storage credentials.
-* **Platform / Vendor Isolation:** Our SaaS runtime processes requests inside ephemeral **Fly.io Sprites** with zero-leak Connectors—never holding raw hospital keys or unredacted PII.
+> **Demo only. Use fictional or fully de-identified data.** This is not a medical device and does not make clinical decisions.
 
-### Quick Start
-1. Open the live app: `https://sprites.app`
-2. Click **Enter Command Center** (WorkOS AuthKit) or **1-Click Sample Craniotomy Demo**.
-3. Run tests locally on the Sprite: `pytest`
+## What it does
+
+1. The surgeon enters a case, implants and navigation setup, then types or dictates briefing notes.
+2. The surgeon can add up to three references (PDF, text, or a PubMed, PMC or DOI link).
+3. The **Case-Prep Agent** flags missing items and OR layout issues, then drafts questions and six department briefs.
+4. The surgeon reviews the draft and approves it.
+5. The case is saved and archived to Box.
+
+## Features
+
+### Case-Prep Agent and sounding board
+* Non-directive by design: it raises trade-offs and leaves every clinical decision to the surgeon.
+* Drafts printable briefs for Surgeon, Anaesthesia, Nursing, Neuromonitoring, Radiology and Neuro-ICU.
+* Nothing is filed by the agent until the surgeon approves.
+
+### OR Floor Planner
+* Drag equipment around the theatre, including up to two surgeons.
+* Checks navigation line of sight and sterile-field encroachment using plain Python geometry.
+
+![OR floor planner](1.png)
+
+### PII screening
+* **Text:** pattern matching screens for identifiers such as MRNs, dates, phone numbers and emails.
+* **Images:** Gemini Vision screens for faces, names and patient IDs. If the scan is unavailable, the image is rejected. Pillow then removes EXIF metadata.
+* **Audio:** the app transcribes speech in short chunks and does not save the recordings.
+
+Screening can miss things. It does not replace careful de-identification.
+
+![An image with a face and name being rejected](2.png)
+
+### Live dictation and references
+* Deepgram `nova-3-medical` adds text to the notes box every few seconds.
+* Links provide the abstract only. Uploaded documents are shortened to their opening section.
+* AI citations must be checked against the original paper.
+
+## Connectors
+
+The app runs on a **Fly.io Sprite**, which sleeps when idle and wakes on request. Sprites Connectors keep API keys off the Sprite.
+
+| Service | Used for |
+| --- | --- |
+| Gemini | Sounding board, briefs and image screening |
+| Deepgram | Medical speech-to-text |
+| Box | Case archive, in one shared Box account |
+| WorkOS AuthKit | Sign-in screen |
+
+![WorkOS sign-in screen](3.png)
+
+## Try it
+
+1. Open the live app.
+2. Click **Enter Command Center**.
+3. Enter a fictional case.
+4. Add a reference and dictate a short note.
+5. Click **Run Agent**, review the briefs, enter a duration and approve.
+
+## Current limitations
+
+* **No access control yet.** Profile numbers separate demo users in the browser, but do not protect their cases.
+* Each profile is limited to 10 case slots.
+* Cases are stored on the Sprite and copied to a shared Box account, not to each surgeon's own account.
+
+## Roadmap
+
+* Verified WorkOS sessions on every request.
+* An organisation-owned Box vault with role-based access for each surgeon.
+* Security and data protection review before any real patient data, including obligations under the Nigeria Data Protection Act.
