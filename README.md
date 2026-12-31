@@ -72,6 +72,6 @@ The app runs on a **Fly.io Sprite**, which sleeps when idle and wakes on request
 
 ## Roadmap
 
-* Verified WorkOS sessions on every request.
+* Verified WorkOS sessions.
 * An organisation-owned Box vault with role-based access for each surgeon.
 * Security and data protection review before any real patient data, including obligations under the Nigeria Data Protection Act.
