@@ -66,12 +66,16 @@ The app runs on a **Fly.io Sprite**, which sleeps when idle and wakes on request
 
 ## Current limitations
 
-* **No access control yet.** Profile numbers separate demo users in the browser, but do not protect their cases.
-* Each profile is limited to 10 case slots.
-* Cases are stored on the Sprite and copied to a shared Box account, not to each surgeon's own account.
+* **Demo only: use fictional data.** It is not ready for real patient information.
+* **No access control yet.** Demo profile numbers separate users in the browser, but do not secure their cases.
+* Case details, images, references and voice recordings are processed by outside services, so an internet connection is required.
+* AI suggestions can be wrong and must be checked by the surgeon.
 
-## Roadmap
+## Future work
 
-* Verified WorkOS sessions.
-* An organisation-owned Box vault with role-based access for each surgeon.
-* Security and data protection review before any real patient data, including obligations under the Nigeria Data Protection Act.
+1. **Secure sign-in:** tie case to verified WorkOS user, with role-based access, so surgeons see only the cases they are allowed to.
+2. **Data protection:** a security review and Nigeria Data Protection Act assessment before any real patient data.
+3. **Testing with surgical teams:** measure whether it reduces missing equipment, delays or miscommunication.
+4. **Hospital hosting:** an organisation-owned Box vault, and options to run on a hospital's cloud or own servers.
+5. **Smarter search:** use Pinecone to find relevant passages in long papers and similar past cases.
+6. **Better dictation:** improve accuracy with Nigerian accents and surgical terms.
