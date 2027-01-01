@@ -71,6 +71,9 @@ The app runs on a **Fly.io Sprite**, which sleeps when idle and wakes on request
 * Case details, images, references and voice recordings are processed by outside services, so an internet connection is required.
 * AI suggestions can be wrong and must be checked by the surgeon.
 
+![Box Folder Storage](4.png)
+
+
 ## Future work
 
 1. **Secure sign-in:** tie case to verified WorkOS user, with role-based access, so surgeons see only the cases they are allowed to.
